@@ -1,0 +1,51 @@
+# The SmearorTranslucency Widget
+
+`SmearorTranslucency` is a `gtk4::Widget` bin: attach the window content
+via `child` and the widget paints a dedicated **background layer** below
+it whose opacity and tint are configurable independently of the content.
+
+<img src="img/translucency-layers.svg" alt="Layer stack: background layer fades, content stays opaque">
+
+## Properties
+
+| Property                  | Type               | Default    | Description                                                                       |
+|---------------------------|--------------------|------------|-----------------------------------------------------------------------------------|
+| `child`                   | `gtk4::Widget`     | `None`     | The wrapped content.                                                              |
+| `background-opacity`      | `f64` (`0.0`-`1.0`)| `1.0`      | Alpha of the background layer; `0` hides it entirely.                             |
+| `background-color`        | `Option<RGBA>`     | `None`     | Tint replacing the theme `@window_bg_color`.                                      |
+| `click-through`           | `bool`             | `false`    | Empty input region - all input falls through.                                     |
+| `child-background-opacity`| `f64` (`0.0`-`1.0`)| `1.0`      | Alpha applied to a shared descendant background; `1.0` disables the rule.         |
+| `child-background-color`  | `Option<RGBA>`     | `None`     | Explicit descendant background color instead of the theme color.                  |
+| `animations-enabled`      | `bool`             | `false`    | Whether `set_*_with_animation` animates.                                          |
+| `animation-speed-ms`      | `u64`              | `0`        | Transition duration in milliseconds.                                              |
+| `animation-easing`        | `AnimationEasing`  | `EaseInOut`| Easing curve of animated transitions.                                             |
+
+All properties are GObject properties and emit `notify` - the D-Bus
+service forwards them as debounced `PropertiesChanged`.
+
+## How it renders
+
+While any see-through option is active, the widget:
+
+1. puts the `smearor-transparent` CSS class on the toplevel root and
+   installs a per-display stylesheet making `window`, `headerbar`,
+   `toolbarview` and `.navigation-view` backgrounds transparent,
+2. paints the background layer (`.smearor-translucency-background`)
+   with `@window_bg_color` - or the `background-color` tint - scaled by
+   `background-opacity`,
+3. installs a display-level provider emitting
+   `background-color: color-mix(in srgb, <color> <opacity>%, transparent)`
+   on `window.smearor-children-translucent *` for the child-background
+   rule,
+4. snapshots the content **fully opaque** on top.
+
+Wayland has no per-surface alpha, so translucency is per-pixel alpha of
+the rendered output - every widget that paints an opaque background
+limits the effect, which is what the child-background rule addresses.
+
+## Click-through
+
+`click-through` installs an empty input region on the window surface.
+Combined with a transparent backdrop this produces a heads-up-display
+window. Caution: the window becomes unclickable - toggle it back from a
+D-Bus client or the application itself.

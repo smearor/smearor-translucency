@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 300" font-family="'Source Code Pro',ui-monospace,monospace">
+  <rect width="660" height="300" rx="14" fill="#0a0e16" stroke="#1c2433"/>
+
+  <text x="330" y="36" fill="#8b98ad" font-size="11" letter-spacing="2" text-anchor="middle">ANIMATED TRANSITIONS — property writes fade on the frame clock</text>
+
+  <!-- axes -->
+  <line x1="80" y1="240" x2="600" y2="240" stroke="#3a4560"/>
+  <line x1="80" y1="240" x2="80" y2="70" stroke="#3a4560"/>
+  <text x="600" y="254" fill="#8b98ad" font-size="9.5" text-anchor="end">t → animation-speed-ms</text>
+  <text x="70" y="78" fill="#8b98ad" font-size="9.5" text-anchor="end">1.0</text>
+  <text x="70" y="158" fill="#8b98ad" font-size="9.5" text-anchor="end">0.5</text>
+  <text x="70" y="240" fill="#8b98ad" font-size="9.5" text-anchor="end">0.0</text>
+  <text x="76" y="78" fill="#8b98ad" font-size="9.5" text-anchor="end" transform="rotate(-90 76 78)">opacity →</text>
+  <line x1="80" y1="155" x2="600" y2="155" stroke="#1c2433" stroke-dasharray="3 4"/>
+
+  <!-- ease-in-out curve 1.0 -> 0.5 (cubic-bezier(0.42,0,0.58,1)) -->
+  <path d="M 100 74 C 210 74 260 155 340 155 S 470 236 580 236" fill="none" stroke="#00a1e4" stroke-width="2.5"/>
+
+  <!-- frame notify ticks -->
+  <g stroke="#00a1e4" stroke-width="1.5" opacity="0.55">
+    <line x1="140" y1="76" x2="140" y2="88"/>
+    <line x1="180" y1="78" x2="180" y2="92"/>
+    <line x1="220" y1="86" x2="220" y2="100"/>
+    <line x1="260" y1="104" x2="260" y2="118"/>
+    <line x1="300" y1="128" x2="300" y2="142"/>
+    <line x1="340" y1="148" x2="340" y2="162"/>
+    <line x1="380" y1="166" x2="380" y2="180"/>
+    <line x1="420" y1="186" x2="420" y2="200"/>
+    <line x1="460" y1="206" x2="460" y2="220"/>
+    <line x1="500" y1="222" x2="500" y2="236"/>
+    <line x1="540" y1="232" x2="540" y2="246"/>
+  </g>
+
+  <!-- endpoints -->
+  <circle cx="100" cy="74" r="4.5" fill="#04e762"/>
+  <text x="100" y="60" fill="#04e762" font-size="9.5" text-anchor="middle">1.0</text>
+  <circle cx="580" cy="236" r="4.5" fill="#dc0073"/>
+  <text x="580" y="224" fill="#dc0073" font-size="9.5" text-anchor="middle">0.0</text>
+
+  <text x="100" y="262" fill="#8b98ad" font-size="9.5">set_background_opacity_with_animation(0.0)</text>
+  <text x="600" y="272" fill="#8b98ad" font-size="9.5" text-anchor="end">easing: ease-in-out</text>
+
+  <text x="330" y="290" fill="#8b98ad" font-size="10.5" text-anchor="middle">each frame notifies — the D-Bus debounce emits the settled value once</text>
+</svg>
