@@ -1,4 +1,3 @@
-use crate::translucency::animation_easing::AnimationEasing;
 use crate::translucency::imp::translucency::SmearorTranslucencyImpl;
 use glib::subclass::prelude::*;
 use glib::{ControlFlow, Object};
@@ -13,6 +12,7 @@ use smearor_commons_animation::TimedAnimation;
 use smearor_commons_animation::drive;
 use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
+use smearor_translucency_model::AnimationEasing;
 use std::cell::Cell;
 use std::time::Duration;
 

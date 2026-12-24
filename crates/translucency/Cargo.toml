@@ -16,8 +16,9 @@ default = []
 [dependencies]
 glib.workspace = true
 gtk4.workspace = true
-smearor-commons-animation.workspace = true
+smearor-commons-animation = { workspace = true, features = ["color", "gtk4"] }
 smearor-commons-color.workspace = true
+smearor-translucency-model.workspace = true
 
 [dev-dependencies]
 libadwaita.workspace = true

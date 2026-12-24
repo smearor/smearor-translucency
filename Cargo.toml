@@ -12,12 +12,18 @@ repository = "https://github.com/smearor/smearor-translucency"
 homepage = "https://smearor.io/"
 
 [workspace.dependencies]
+async-graphql = "7"
 glib = "0.22"
 gtk4 = { version = "0.11", features = ["v4_20"] }
 libadwaita = { version = "0.9", features = ["v1_9"] }
-smearor-commons-animation = { git = "https://github.com/smearor/smearor-commons.git", features = ["color", "gtk4"] }
+schemars = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+smearor-commons-animation = { git = "https://github.com/smearor/smearor-commons.git" }
 smearor-commons-color = { git = "https://github.com/smearor/smearor-commons.git", features = ["gtk4"] }
 smearor-translucency = { path = "crates/translucency" }
+smearor-translucency-model = { path = "crates/model", features = ["glib"] }
+thiserror = "2"
 tracing = "0.1"
 
 [workspace.lints.rust]

@@ -1,18 +1,27 @@
-use crate::translucency::unknown_animation_easing::UnknownAnimationEasing;
+use crate::unknown_animation_easing::UnknownAnimationEasing;
+use serde::Deserialize;
+use serde::Serialize;
 use smearor_commons_animation::EasingFunction;
 use std::fmt;
 use std::fmt::Display;
 use std::str::FromStr;
 
 /// The easing curve applied by the `set_*_with_animation` setters of
-/// [`SmearorTranslucency`](crate::SmearorTranslucency).
+/// `SmearorTranslucency`.
 ///
 /// A curated subset of [`EasingFunction`]: opacity and color fades read
 /// best with symmetric or ease-out curves; overshoot curves are
 /// deliberately absent - extrapolated alpha gets clamped at `0`/`1`,
 /// which reads as a flicker rather than a settle.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, glib::Enum)]
-#[enum_type(name = "SmearorTranslucencyAnimationEasing")]
+///
+/// The `Display`/`FromStr` pair carries the wire name used by
+/// `io.smearor.Surface1`'s `AnimationEasing` and by the
+/// `IO_SMEAROR_SURFACE_ANIMATION_EASING` environment variable.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
+#[cfg_attr(feature = "async-graphql", derive(async_graphql::Enum))]
+#[cfg_attr(feature = "glib", derive(glib::Enum), enum_type(name = "SmearorTranslucencyAnimationEasing"))]
 pub enum AnimationEasing {
     /// Constant speed.
     Linear,
@@ -55,8 +64,7 @@ impl AnimationEasing {
 
 impl Display for AnimationEasing {
     /// Canonical string form: `"linear"`, `"ease-in-out"`, `"ease-in"`,
-    /// `"ease-out"`, `"ease-out-cubic"` or `"ease-out-sine"` - the wire
-    /// name used by `io.smearor.Surface1`'s `AnimationEasing`.
+    /// `"ease-out"`, `"ease-out-cubic"` or `"ease-out-sine"`.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Self::Linear => "linear",
@@ -98,5 +106,10 @@ mod tests {
     fn rejects_unknown_names() {
         assert!(AnimationEasing::from_str("bounce").is_err());
         assert!(AnimationEasing::from_str("").is_err());
+    }
+
+    #[test]
+    fn serde_uses_kebab_case() {
+        assert_eq!(serde_json::to_string(&AnimationEasing::EaseOutCubic).unwrap(), "\"ease-out-cubic\"");
     }
 }

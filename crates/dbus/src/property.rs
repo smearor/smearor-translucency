@@ -3,9 +3,10 @@ use glib::Variant;
 use glib::prelude::*;
 use gtk4::gdk::RGBA;
 use smearor_commons_color::Color;
-use smearor_translucency::AnimationEasing;
 use smearor_translucency::SmearorTranslucency;
 use smearor_translucency::property_name;
+use smearor_translucency_model::AnimationEasing;
+use smearor_translucency_model::env;
 use std::str::FromStr;
 
 /// A property declared by `io.smearor.Surface1` (see
@@ -86,20 +87,19 @@ impl SurfaceProperty {
     }
 
     /// Environment variable the process manager injects for this
-    /// property at spawn - the D-Bus name in `SCREAMING_SNAKE_CASE`
-    /// below the `ENV_PREFIX` namespace
-    /// (`IO_SMEAROR_SURFACE_BACKGROUND_OPACITY`,
+    /// property at spawn - the shared `smearor_translucency_model::env`
+    /// names (`IO_SMEAROR_SURFACE_BACKGROUND_OPACITY`,
     /// `IO_SMEAROR_SURFACE_ANIMATION_SPEED_MS`, ...).
     pub(crate) fn env_name(&self) -> &'static str {
         match self {
-            Self::BackgroundOpacity => "IO_SMEAROR_SURFACE_BACKGROUND_OPACITY",
-            Self::BackgroundColor => "IO_SMEAROR_SURFACE_BACKGROUND_COLOR",
-            Self::ClickThrough => "IO_SMEAROR_SURFACE_CLICK_THROUGH",
-            Self::ChildBackgroundOpacity => "IO_SMEAROR_SURFACE_CHILD_BACKGROUND_OPACITY",
-            Self::ChildBackgroundColor => "IO_SMEAROR_SURFACE_CHILD_BACKGROUND_COLOR",
-            Self::Animations => "IO_SMEAROR_SURFACE_ANIMATIONS",
-            Self::AnimationSpeedMs => "IO_SMEAROR_SURFACE_ANIMATION_SPEED_MS",
-            Self::AnimationEasing => "IO_SMEAROR_SURFACE_ANIMATION_EASING",
+            Self::BackgroundOpacity => env::IO_SMEAROR_SURFACE_BACKGROUND_OPACITY,
+            Self::BackgroundColor => env::IO_SMEAROR_SURFACE_BACKGROUND_COLOR,
+            Self::ClickThrough => env::IO_SMEAROR_SURFACE_CLICK_THROUGH,
+            Self::ChildBackgroundOpacity => env::IO_SMEAROR_SURFACE_CHILD_BACKGROUND_OPACITY,
+            Self::ChildBackgroundColor => env::IO_SMEAROR_SURFACE_CHILD_BACKGROUND_COLOR,
+            Self::Animations => env::IO_SMEAROR_SURFACE_ANIMATIONS,
+            Self::AnimationSpeedMs => env::IO_SMEAROR_SURFACE_ANIMATION_SPEED_MS,
+            Self::AnimationEasing => env::IO_SMEAROR_SURFACE_ANIMATION_EASING,
         }
     }
 

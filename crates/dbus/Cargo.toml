@@ -17,6 +17,7 @@ default = []
 glib.workspace = true
 gtk4.workspace = true
 smearor-commons-color.workspace = true
+smearor-translucency-model.workspace = true
 smearor-translucency.workspace = true
 tracing.workspace = true
 

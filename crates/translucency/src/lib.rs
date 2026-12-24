@@ -27,7 +27,6 @@
 
 pub mod translucency;
 
-pub use translucency::animation_easing::AnimationEasing;
 pub use translucency::property_name;
 pub use translucency::translucency::SmearorTranslucency;
 pub use translucency::translucency::TRANSPARENT_CLASS;

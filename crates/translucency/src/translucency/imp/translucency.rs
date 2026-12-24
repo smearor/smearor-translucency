@@ -1,4 +1,3 @@
-use crate::translucency::animation_easing::AnimationEasing;
 use crate::translucency::translucency::SmearorTranslucency;
 use crate::translucency::translucency::TRANSPARENT_CSS;
 use glib::ParamSpec;
@@ -13,6 +12,7 @@ use gtk4::gdk::RGBA;
 use gtk4::graphene::Rect;
 use gtk4::prelude::*;
 use gtk4::subclass::prelude::*;
+use smearor_translucency_model::AnimationEasing;
 use std::cell::Cell;
 use std::cell::RefCell;
 use std::collections::HashSet;

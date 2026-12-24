@@ -7,16 +7,19 @@
 //! cargo run -p smearor-translucency --example interactive_demo
 //! ```
 
+use gtk4::Align;
 use gtk4::Box;
+use gtk4::DropDown;
+use gtk4::FlowBox;
 use gtk4::Label;
 use gtk4::Orientation;
 use gtk4::Scale;
+use gtk4::SelectionMode;
 use gtk4::Switch;
 use gtk4::ToggleButton;
 use gtk4::Widget;
 use gtk4::gdk::RGBA;
 use gtk4::prelude::*;
-use gtk4::{Align, DropDown};
 use libadwaita as adw;
 use libadwaita::Application;
 use libadwaita::ApplicationWindow;
@@ -26,8 +29,8 @@ use libadwaita::prelude::*;
 use smearor_commons_color::Color;
 use smearor_commons_color::PaletteDefinition;
 use smearor_commons_color::SMEAROR;
-use smearor_translucency::AnimationEasing;
 use smearor_translucency::SmearorTranslucency;
+use smearor_translucency_model::AnimationEasing;
 use std::str::FromStr;
 
 fn main() -> glib::ExitCode {
@@ -110,11 +113,11 @@ fn controls(translucency: &SmearorTranslucency) -> Widget {
     // against the theme backdrop.
     let tint_label = Label::builder().label("Background color").halign(Align::Start).build();
     column.append(&tint_label);
-    let swatches = gtk4::FlowBox::new();
+    let swatches = FlowBox::new();
     swatches.set_row_spacing(6);
     swatches.set_column_spacing(6);
     swatches.set_max_children_per_line(3);
-    swatches.set_selection_mode(gtk4::SelectionMode::None);
+    swatches.set_selection_mode(SelectionMode::None);
     let tints: Vec<(String, Option<RGBA>)> = std::iter::once(("Theme".to_string(), None))
         .chain(SMEAROR.iter().map(|(slot, color)| {
             let tint = RGBA::from(Color::<f64>::from(*color));
@@ -141,11 +144,12 @@ fn controls(translucency: &SmearorTranslucency) -> Widget {
     }
     column.append(&swatches);
 
-    for (title, initial, setter) in [(
-        "Child background color (purple)",
-        RGBA::new(0.4, 0.2, 0.6, 1.0),
-        SmearorTranslucency::set_child_background_color_with_animation as fn(&SmearorTranslucency, Option<RGBA>),
-    )] {
+    {
+        let (title, initial, setter) = (
+            "Child background color (purple)",
+            RGBA::new(0.4, 0.2, 0.6, 1.0),
+            SmearorTranslucency::set_child_background_color_with_animation as fn(&SmearorTranslucency, Option<RGBA>),
+        );
         let row = Box::new(Orientation::Horizontal, 8);
         let label = Label::builder().label(title).halign(Align::Start).hexpand(true).build();
         let toggle = Switch::new();
