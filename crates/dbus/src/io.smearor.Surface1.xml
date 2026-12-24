@@ -1,0 +1,78 @@
+<node>
+  <interface name="io.smearor.Surface1">
+    <annotation name="org.gtk.GDBus.DocString"
+      value="Surface translucency control for a SmearorTranslucency-wrapped window. Methods and properties mirror the widget's Rust API; all changes - D-Bus, animations, application code - emit PropertiesChanged after a 200ms settle window. Color properties accept CSS color strings ('#rrggbb[aa]', 'rgb()'/'rgba()', 'hsl()'/'hsla()' or a named color); the empty string unsets them back to the theme default."/>
+    <method name="SetBackgroundOpacity">
+      <arg name="value" type="d" direction="in"/>
+    </method>
+    <method name="GetBackgroundOpacity">
+      <arg name="value" type="d" direction="out"/>
+    </method>
+    <method name="SetBackgroundColor">
+      <arg name="value" type="s" direction="in"/>
+    </method>
+    <method name="GetBackgroundColor">
+      <arg name="value" type="s" direction="out"/>
+    </method>
+    <method name="SetClickThrough">
+      <arg name="value" type="b" direction="in"/>
+    </method>
+    <method name="GetClickThrough">
+      <arg name="value" type="b" direction="out"/>
+    </method>
+    <method name="SetChildBackgroundOpacity">
+      <arg name="value" type="d" direction="in"/>
+    </method>
+    <method name="GetChildBackgroundOpacity">
+      <arg name="value" type="d" direction="out"/>
+    </method>
+    <method name="SetChildBackgroundColor">
+      <arg name="value" type="s" direction="in"/>
+    </method>
+    <method name="GetChildBackgroundColor">
+      <arg name="value" type="s" direction="out"/>
+    </method>
+    <method name="SetAnimations">
+      <arg name="value" type="b" direction="in"/>
+    </method>
+    <method name="GetAnimations">
+      <arg name="value" type="b" direction="out"/>
+    </method>
+    <method name="SetAnimationSpeedMs">
+      <arg name="value" type="t" direction="in"/>
+    </method>
+    <method name="GetAnimationSpeedMs">
+      <arg name="value" type="t" direction="out"/>
+    </method>
+    <method name="SetAnimationEasing">
+      <arg name="value" type="s" direction="in"/>
+    </method>
+    <method name="GetAnimationEasing">
+      <arg name="value" type="s" direction="out"/>
+    </method>
+    <property name="BackgroundOpacity" type="d" access="readwrite">
+      <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="true"/>
+    </property>
+    <property name="BackgroundColor" type="s" access="readwrite">
+      <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="true"/>
+    </property>
+    <property name="ClickThrough" type="b" access="readwrite">
+      <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="true"/>
+    </property>
+    <property name="ChildBackgroundOpacity" type="d" access="readwrite">
+      <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="true"/>
+    </property>
+    <property name="ChildBackgroundColor" type="s" access="readwrite">
+      <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="true"/>
+    </property>
+    <property name="Animations" type="b" access="readwrite">
+      <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="true"/>
+    </property>
+    <property name="AnimationSpeedMs" type="t" access="readwrite">
+      <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="true"/>
+    </property>
+    <property name="AnimationEasing" type="s" access="readwrite">
+      <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="true"/>
+    </property>
+  </interface>
+</node>

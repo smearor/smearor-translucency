@@ -1,0 +1,27 @@
+[package]
+name = "smearor-translucency-dbus"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "D-Bus service for SmearorTranslucency: serves io.smearor.Surface1 at /io/smearor/Surface"
+readme = "../../README.md"
+
+[features]
+default = []
+
+[dependencies]
+glib.workspace = true
+gtk4.workspace = true
+smearor-commons-color.workspace = true
+smearor-translucency.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+libadwaita.workspace = true
+
+[lints]
+workspace = true

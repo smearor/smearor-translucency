@@ -1,0 +1,257 @@
+use crate::unknown_property::UnknownProperty;
+use glib::Variant;
+use glib::prelude::*;
+use gtk4::gdk::RGBA;
+use smearor_commons_color::Color;
+use smearor_translucency::AnimationEasing;
+use smearor_translucency::SmearorTranslucency;
+use smearor_translucency::property_name;
+use std::str::FromStr;
+
+/// A property declared by `io.smearor.Surface1` (see
+/// `io.smearor.Surface1.xml`). Every variant mirrors a GObject property on
+/// `SmearorTranslucency`; the `*Opacity`/`*Color` properties write through
+/// the widget's `set_*_with_animation` setters.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SurfaceProperty {
+    /// `BackgroundOpacity` (d, readwrite) - alpha of the dedicated
+    /// background layer; writes animate.
+    BackgroundOpacity,
+    /// `BackgroundColor` (s, readwrite) - CSS color string tinting the
+    /// backdrop, `''` = theme backdrop; writes animate.
+    BackgroundColor,
+    /// `ClickThrough` (b, readwrite) - empty input region on the surface.
+    ClickThrough,
+    /// `ChildBackgroundOpacity` (d, readwrite) - alpha applied to
+    /// descendant backgrounds; writes animate.
+    ChildBackgroundOpacity,
+    /// `ChildBackgroundColor` (s, readwrite) - explicit descendant
+    /// background color, `''` = theme color; writes animate.
+    ChildBackgroundColor,
+    /// `Animations` (b, readwrite) - animate property transitions.
+    Animations,
+    /// `AnimationSpeedMs` (t, readwrite) - transition duration.
+    AnimationSpeedMs,
+    /// `AnimationEasing` (s, readwrite) - `"linear"`, `"ease-in"`,
+    /// `"ease-in-out"`, `"ease-out"`, `"ease-out-cubic"` or
+    /// `"ease-out-sine"`.
+    AnimationEasing,
+}
+
+impl SurfaceProperty {
+    /// Every declared property - the lookup table `FromStr`,
+    /// `from_pspec_name` and the XML-parity test share. The animatable
+    /// properties precede `Animations`, so a spawn-time environment
+    /// override always lands immediately even when animations get
+    /// enabled in the same environment.
+    pub(crate) const ALL: &'static [Self] = &[
+        Self::BackgroundOpacity,
+        Self::BackgroundColor,
+        Self::ClickThrough,
+        Self::ChildBackgroundOpacity,
+        Self::ChildBackgroundColor,
+        Self::Animations,
+        Self::AnimationSpeedMs,
+        Self::AnimationEasing,
+    ];
+
+    /// The D-Bus property name declared in the interface XML.
+    pub(crate) fn dbus_name(&self) -> &'static str {
+        match self {
+            Self::BackgroundOpacity => "BackgroundOpacity",
+            Self::BackgroundColor => "BackgroundColor",
+            Self::ClickThrough => "ClickThrough",
+            Self::ChildBackgroundOpacity => "ChildBackgroundOpacity",
+            Self::ChildBackgroundColor => "ChildBackgroundColor",
+            Self::Animations => "Animations",
+            Self::AnimationSpeedMs => "AnimationSpeedMs",
+            Self::AnimationEasing => "AnimationEasing",
+        }
+    }
+
+    /// The GObject property name emitted by `notify` -
+    /// `smearor_translucency::property_name`, kebab-case on
+    /// `SmearorTranslucency`.
+    fn pspec_name(&self) -> &'static str {
+        match self {
+            Self::BackgroundOpacity => property_name::BACKGROUND_OPACITY,
+            Self::BackgroundColor => property_name::BACKGROUND_COLOR,
+            Self::ClickThrough => property_name::CLICK_THROUGH,
+            Self::ChildBackgroundOpacity => property_name::CHILD_BACKGROUND_OPACITY,
+            Self::ChildBackgroundColor => property_name::CHILD_BACKGROUND_COLOR,
+            Self::Animations => property_name::ANIMATIONS_ENABLED,
+            Self::AnimationSpeedMs => property_name::ANIMATION_SPEED_MS,
+            Self::AnimationEasing => property_name::ANIMATION_EASING,
+        }
+    }
+
+    /// Environment variable the process manager injects for this
+    /// property at spawn - the D-Bus name in `SCREAMING_SNAKE_CASE`
+    /// below the `ENV_PREFIX` namespace
+    /// (`IO_SMEAROR_SURFACE_BACKGROUND_OPACITY`,
+    /// `IO_SMEAROR_SURFACE_ANIMATION_SPEED_MS`, ...).
+    pub(crate) fn env_name(&self) -> &'static str {
+        match self {
+            Self::BackgroundOpacity => "IO_SMEAROR_SURFACE_BACKGROUND_OPACITY",
+            Self::BackgroundColor => "IO_SMEAROR_SURFACE_BACKGROUND_COLOR",
+            Self::ClickThrough => "IO_SMEAROR_SURFACE_CLICK_THROUGH",
+            Self::ChildBackgroundOpacity => "IO_SMEAROR_SURFACE_CHILD_BACKGROUND_OPACITY",
+            Self::ChildBackgroundColor => "IO_SMEAROR_SURFACE_CHILD_BACKGROUND_COLOR",
+            Self::Animations => "IO_SMEAROR_SURFACE_ANIMATIONS",
+            Self::AnimationSpeedMs => "IO_SMEAROR_SURFACE_ANIMATION_SPEED_MS",
+            Self::AnimationEasing => "IO_SMEAROR_SURFACE_ANIMATION_EASING",
+        }
+    }
+
+    /// Parses a `IO_SMEAROR_SURFACE_*` environment value into the
+    /// variant `Self::set` consumes; `None` for unparsable input.
+    /// Booleans accept `true`/`false`, `1`/`0` and `on`/`off`
+    /// (case-insensitive), colors and `AnimationEasing` use their
+    /// `FromStr` names, `''` unsets a color.
+    pub(crate) fn parse_env(&self, raw: &str) -> Option<Variant> {
+        Some(match self {
+            Self::BackgroundOpacity | Self::ChildBackgroundOpacity => raw.parse::<f64>().ok()?.to_variant(),
+            Self::AnimationSpeedMs => raw.parse::<u64>().ok()?.to_variant(),
+            Self::AnimationEasing => AnimationEasing::from_str(raw).ok()?.to_string().to_variant(),
+            Self::BackgroundColor | Self::ChildBackgroundColor => {
+                parse_wire_color(raw)?;
+                raw.to_variant()
+            }
+            Self::ClickThrough | Self::Animations => parse_env_bool(raw)?.to_variant(),
+        })
+    }
+
+    /// Maps a `notify` pspec name to the D-Bus property, if the pspec is
+    /// covered by the interface.
+    pub(crate) fn from_pspec_name(name: &str) -> Option<Self> {
+        Self::ALL.iter().copied().find(|property| property.pspec_name() == name)
+    }
+
+    /// Current value as a D-Bus variant, read from `widget`.
+    pub(crate) fn variant(&self, widget: &SmearorTranslucency) -> Variant {
+        match self {
+            Self::BackgroundOpacity => widget.background_opacity().to_variant(),
+            Self::BackgroundColor => wire_color(widget.background_color()).to_variant(),
+            Self::ClickThrough => widget.click_through().to_variant(),
+            Self::ChildBackgroundOpacity => widget.child_background_opacity().to_variant(),
+            Self::ChildBackgroundColor => wire_color(widget.child_background_color()).to_variant(),
+            Self::Animations => widget.animations_enabled().to_variant(),
+            Self::AnimationSpeedMs => widget.animation_speed_ms().to_variant(),
+            Self::AnimationEasing => widget.animation_easing().to_string().to_variant(),
+        }
+    }
+
+    /// Applies a `org.freedesktop.DBus.Properties.Set` call to `widget`;
+    /// `false` when the variant does not match the declared type or carries
+    /// an unparsable enum/color value (gio reports `InvalidArgs` to the
+    /// caller).
+    pub(crate) fn set(&self, widget: &SmearorTranslucency, value: &Variant) -> bool {
+        match self {
+            Self::BackgroundOpacity => value.get::<f64>().is_some_and(|v| {
+                widget.set_background_opacity_with_animation(v);
+                true
+            }),
+            Self::BackgroundColor => value.get::<String>().is_some_and(|v| match parse_wire_color(&v) {
+                Some(color) => {
+                    widget.set_background_color_with_animation(color);
+                    true
+                }
+                None => false,
+            }),
+            Self::ClickThrough => value.get::<bool>().is_some_and(|v| {
+                widget.set_click_through(v);
+                true
+            }),
+            Self::ChildBackgroundOpacity => value.get::<f64>().is_some_and(|v| {
+                widget.set_child_background_opacity_with_animation(v);
+                true
+            }),
+            Self::ChildBackgroundColor => value.get::<String>().is_some_and(|v| match parse_wire_color(&v) {
+                Some(color) => {
+                    widget.set_child_background_color_with_animation(color);
+                    true
+                }
+                None => false,
+            }),
+            Self::Animations => value.get::<bool>().is_some_and(|v| {
+                widget.set_animations_enabled(v);
+                true
+            }),
+            Self::AnimationSpeedMs => value.get::<u64>().is_some_and(|v| {
+                widget.set_animation_speed_ms(v);
+                true
+            }),
+            Self::AnimationEasing => value.get::<String>().is_some_and(|v| {
+                let Ok(easing) = v.parse::<AnimationEasing>() else {
+                    return false;
+                };
+                widget.set_animation_easing(easing);
+                true
+            }),
+        }
+    }
+}
+
+/// Parses the wire color form into the widget's `Option<RGBA>`: `""`
+/// unsets (theme default), otherwise a CSS color string - hex,
+/// `rgb()`/`rgba()`, `hsl()`/`hsla()` or a named color. `None` for
+/// unparsable input.
+fn parse_wire_color(raw: &str) -> Option<Option<RGBA>> {
+    if raw.is_empty() {
+        return Some(None);
+    }
+    Color::<f64>::from_str(raw).ok().map(|color| Some(RGBA::from(color)))
+}
+
+/// The wire color form of `color`: hex string for `Some`, `""` for
+/// `None`.
+fn wire_color(color: Option<RGBA>) -> String {
+    color.map(|color| Color::<f64>::from(color).to_string()).unwrap_or_default()
+}
+
+/// `true`/`false`, `1`/`0` or `on`/`off`, case-insensitive.
+fn parse_env_bool(raw: &str) -> Option<bool> {
+    match raw.to_ascii_lowercase().as_str() {
+        "true" | "1" | "on" => Some(true),
+        "false" | "0" | "off" => Some(false),
+        _ => None,
+    }
+}
+
+impl FromStr for SurfaceProperty {
+    type Err = UnknownProperty;
+
+    fn from_str(name: &str) -> Result<Self, Self::Err> {
+        Self::ALL
+            .iter()
+            .copied()
+            .find(|property| property.dbus_name() == name)
+            .ok_or_else(|| UnknownProperty(name.to_string()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::SurfaceProperty;
+    use std::str::FromStr;
+
+    #[test]
+    fn parses_declared_property_names() {
+        assert_eq!(SurfaceProperty::from_str("BackgroundOpacity"), Ok(SurfaceProperty::BackgroundOpacity));
+        assert_eq!(SurfaceProperty::from_str("ClickThrough"), Ok(SurfaceProperty::ClickThrough));
+        assert_eq!(SurfaceProperty::from_str("AnimationEasing"), Ok(SurfaceProperty::AnimationEasing));
+    }
+
+    #[test]
+    fn rejects_unknown_property_names() {
+        assert!(SurfaceProperty::from_str("background-opacity").is_err());
+        assert!(SurfaceProperty::from_str("").is_err());
+    }
+
+    #[test]
+    fn maps_notify_pspec_names() {
+        assert_eq!(SurfaceProperty::from_pspec_name("background-opacity"), Some(SurfaceProperty::BackgroundOpacity));
+        assert_eq!(SurfaceProperty::from_pspec_name("animations-enabled"), Some(SurfaceProperty::Animations));
+        assert_eq!(SurfaceProperty::from_pspec_name("child"), None);
+    }
+}

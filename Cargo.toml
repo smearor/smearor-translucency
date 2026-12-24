@@ -1,0 +1,35 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.98.0"
+license = "MIT"
+authors = ["Andreas Schaeffer <hanack@nooblounge.net>"]
+repository = "https://github.com/smearor/smearor-translucency"
+homepage = "https://smearor.io/"
+
+[workspace.dependencies]
+glib = "0.22"
+gtk4 = { version = "0.11", features = ["v4_20"] }
+libadwaita = { version = "0.9", features = ["v1_9"] }
+smearor-commons-animation = { git = "https://github.com/smearor/smearor-commons.git", features = ["color", "gtk4"] }
+smearor-commons-color = { git = "https://github.com/smearor/smearor-commons.git", features = ["gtk4"] }
+smearor-translucency = { path = "crates/translucency" }
+tracing = "0.1"
+
+[workspace.lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(tarpaulin_include)', 'cfg(fn_traits)', 'cfg(unboxed_closures)'] }
+
+[workspace.lints.clippy]
+non_std_lazy_statics = "warn"
+
+[profile.dev]
+opt-level = 0
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = "symbols"
