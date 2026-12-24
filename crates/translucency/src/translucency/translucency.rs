@@ -51,7 +51,7 @@ glib::wrapper! {
     /// tint and `click-through` gives the window surface an empty input
     /// region. While any of these makes the window see-through,
     /// `TRANSPARENT_CLASS` is kept on the toplevel root and
-    /// `TRANSPARENT_CSS` is loaded on the display — both revert once the
+    /// `TRANSPARENT_CSS` is loaded on the display - both revert once the
     /// widget is fully opaque again.
     ///
     /// Wayland has no per-surface alpha: translucency here is per-pixel

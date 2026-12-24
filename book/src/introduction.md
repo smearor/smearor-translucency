@@ -5,28 +5,28 @@ see-through **without** fading its content. Wrap your window's content
 in a `SmearorTranslucency` and you get the three ingredients of a
 translucent window:
 
-- **Backdrop opacity** — a dedicated background layer below the content
+- **Backdrop opacity** - a dedicated background layer below the content
   fades between the theme window color and fully transparent. The
   content itself (text, icons, lists) always stays opaque.
-- **Tinted backdrop** — an optional color replaces the theme color, so
+- **Tinted backdrop** - an optional color replaces the theme color, so
   the desktop shines through a colored veil.
-- **Child backgrounds** — a shared translucent background applied to
+- **Child backgrounds** - a shared translucent background applied to
   every descendant widget (sidebars, list views, …) via CSS.
-- **Click-through input** — an empty input region on the window
+- **Click-through input** - an empty input region on the window
   surface, so pointer events fall through to whatever sits below.
 
 <img src="img/translucency-layers.svg" alt="Layer stack: background layer fades, content stays opaque">
 
-Property changes can **fade** — opacity and color transitions animate
+Property changes can **fade** - opacity and color transitions animate
 on the frame clock with a configurable duration and easing curve.
 
 The crate pair ships two more integrations on top of the widget:
 
 - **`smearor-translucency-dbus`** serves `io.smearor.Surface1` at
   `/io/smearor/Surface` so external tools control the window at
-  runtime — see [D-Bus Control](dbus.md).
+  runtime - see [D-Bus Control](dbus.md).
 - **`IO_SMEAROR_SURFACE_*` environment variables** inject the same
-  configuration at spawn time — see
+  configuration at spawn time - see
   [Environment Variables](environment.md).
 
 ## Workspace layout

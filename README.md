@@ -9,7 +9,7 @@
 [![crates.io](https://img.shields.io/badge/crates.io-publish-dc0073.svg)](https://crates.io/crates/smearor-translucency)
 
 `smearor-translucency` is a high-performance, robust, and idiomatically written Rust library providing a specialized GTK4 widget
-(`SmearorTranslucency`) that renders a window's backdrop translucent or tinted — while every child widget stays fully opaque. It ships
+(`SmearorTranslucency`) that renders a window's backdrop translucent or tinted - while every child widget stays fully opaque. It ships
 eased transitions, a crossfade compositor for theme-bound color changes, full `io.smearor.Surface1` D-Bus remote control, and
 pixel-exact click-through input masking.
 
@@ -21,10 +21,10 @@ pixel-exact click-through input masking.
 
 In modern Linux desktop environments, translucency is traditionally an all-or-nothing affair: making a window see-through usually
 means dropping the opacity of the entire widget tree, fading text, icons, and controls along with the backdrop. Compositing a
-readable translucent surface requires splitting the background from the content — and animating between tinted and theme-driven
+readable translucent surface requires splitting the background from the content - and animating between tinted and theme-driven
 backdrops without ever resolving the theme color in code.
 
-`smearor-translucency` provides a modern, production-grade GTK4 bin widget—`SmearorTranslucency`—built on Rust Edition 2024. It
+`smearor-translucency` provides a modern, production-grade GTK4 bin widget-`SmearorTranslucency`-built on Rust Edition 2024. It
 leverages GTK4's modular snapshot pipeline to composite a theme-aware background layer below fully opaque content, adds a blanket
 `color-mix` CSS rule for descendant backgrounds, an eased animation system driven by the frame clock, and a complete D-Bus surface
 contract with environment-based spawn-time configuration.
@@ -37,20 +37,20 @@ backdrop itself:
 
 1. **Layered Snapshot Compositing**:
     - A dedicated `background` layer carries the theme's window color, resolved by GTK's own CSS machinery (`@window_bg_color` with
-      cascade fallbacks) — `io.smearor.Style1` palette overrides apply automatically.
+      cascade fallbacks) - `io.smearor.Style1` palette overrides apply automatically.
     - An optional `background-color` tint is appended as a `ColorNode` scaled by `background-opacity`; an alpha below `1.0` tints
       the see-through.
-    - The content is always rendered fully opaque — like a photo-book where the backdrop picture fades while cards and text stay
+    - The content is always rendered fully opaque - like a photo-book where the backdrop picture fades while cards and text stay
       crisp.
 
 2. **Composite-Weight Crossfade**:
     - Color transitions between a tint and the theme backdrop (`None`) animate a blend weight between the theme node and the
-      appended tint — the theme color is never resolved in code, so no theme dependency and no deprecated `StyleContext` lookup.
+      appended tint - the theme color is never resolved in code, so no theme dependency and no deprecated `StyleContext` lookup.
     - Tint-to-tint transitions interpolate `Color<f64>` channels (including alpha) through `smearor-commons-color`.
 
 3. **Blanket Descendant Rule**:
     - `child-background-opacity`/`child-background-color` install a display-level `CssProvider` emitting
-      `color-mix(in srgb, @window_bg_color X%, transparent)` — painting every descendant's background at a shared alpha, the
+      `color-mix(in srgb, @window_bg_color X%, transparent)` - painting every descendant's background at a shared alpha, the
       closest generic equivalent to per-widget opacity scaling that GTK CSS supports.
 
 4. **Click-Through Input Masking**:
@@ -60,7 +60,7 @@ backdrop itself:
 5. **D-Bus Remote Control (`smearor-translucency-dbus`)**:
     - `io.smearor.Surface1` on `/io/smearor/Surface`: eight readwrite properties plus explicit `Set*`/`Get*` methods, routing
       writes through the animated setters.
-    - Every property change accumulates into a debounced `PropertiesChanged` signal — subscribers see the settled value once a
+    - Every property change accumulates into a debounced `PropertiesChanged` signal - subscribers see the settled value once a
       fade ends.
     - `IO_SMEAROR_SURFACE_*` environment variables offer the full property surface at spawn time, injected by the process manager.
 
@@ -132,16 +132,16 @@ gdbus call --session --dest io.smearor.translucency.app \
 
 ## Features
 
-- **Selective Translucency**: `background-opacity` fades only the backdrop layer — text, icons, and controls stay at full opacity.
+- **Selective Translucency**: `background-opacity` fades only the backdrop layer - text, icons, and controls stay at full opacity.
 - **Theme-Aware Tinting**: `background-color` replaces the theme backdrop; `None` restores it. Colors parse and format via
   `smearor-commons-color` (hex, `rgb()`/`rgba()`, `hsl()`/`hsla()`, CSS named colors).
-- **Eased Transitions**: `set_*_with_animation` setters drive `TimedAnimation` on the frame clock — alpha lerps for opacity,
+- **Eased Transitions**: `set_*_with_animation` setters drive `TimedAnimation` on the frame clock - alpha lerps for opacity,
   channel-wise color lerps, and a composite-weight crossfade for theme-bound ends. Six curated easing curves
   (`linear` … `ease-out-sine`), configurable duration.
 - **Descendant Dimming**: a blanket `color-mix` rule paints every descendant's background at a shared alpha or explicit color.
 - **Pixel-Exact Click-Through**: an empty input region makes the entire surface transparent to pointer events.
 - **Full D-Bus Surface Contract**: `io.smearor.Surface1` with readwrite properties, `Set*`/`Get*` methods, and a debounced
-  `PropertiesChanged` settle window — mirrors the rotation crate's service architecture.
+  `PropertiesChanged` settle window - mirrors the rotation crate's service architecture.
 - **Spawn-Time Configuration**: `IO_SMEAROR_SURFACE_*` variables expose every property to the process manager, no IPC required.
 - **Rust Edition 2024 & Idiomatic Subclassing**: clean encapsulation, `Alpha`/`Color` domain types, panic-free code paths
   (no `unwrap`/`expect` in critical paths).
@@ -152,30 +152,30 @@ gdbus call --session --dest io.smearor.translucency.app \
 
 ### Builder API
 
-- **`with_background_opacity(impl Into<Alpha>)`** / **`with_child_background_opacity`** — backdrop and descendant alpha.
-- **`with_background_color(Option<RGBA>)`** / **`with_child_background_color`** — backdrop and descendant tints.
-- **`with_click_through(bool)`** — input fall-through.
-- **`with_animations_enabled(bool)`**, **`with_animation_speed(u64)`**, **`with_animation_easing(AnimationEasing)`** — transition
+- **`with_background_opacity(impl Into<Alpha>)`** / **`with_child_background_opacity`** - backdrop and descendant alpha.
+- **`with_background_color(Option<RGBA>)`** / **`with_child_background_color`** - backdrop and descendant tints.
+- **`with_click_through(bool)`** - input fall-through.
+- **`with_animations_enabled(bool)`**, **`with_animation_speed(u64)`**, **`with_animation_easing(AnimationEasing)`** - transition
   behavior.
 
 ### Control APIs
 
-- **`set_background_opacity_with_animation`** / **`set_child_background_opacity_with_animation`** — eased alpha fades.
+- **`set_background_opacity_with_animation`** / **`set_child_background_opacity_with_animation`** - eased alpha fades.
 - **`set_background_color_with_animation`**: `Some → Some` lerps channels; `Some ↔ None` crossfades the composite weight.
-- **`background_alpha()`** / **`set_background_alpha(impl Into<Alpha>)`** — clamped `Alpha` domain accessors.
-- **`see_through()`** — `true` while anything renders the window transparent (faded backdrop, translucent tint, child dimming, or
+- **`background_alpha()`** / **`set_background_alpha(impl Into<Alpha>)`** - clamped `Alpha` domain accessors.
+- **`see_through()`** - `true` while anything renders the window transparent (faded backdrop, translucent tint, child dimming, or
   click-through).
 
 ### Environment
 
-Every D-Bus property maps to `IO_SMEAROR_SURFACE_<PROPERTY>` — see [DBUS.md](DBUS.md) for the complete contract.
+Every D-Bus property maps to `IO_SMEAROR_SURFACE_<PROPERTY>` - see [DBUS.md](DBUS.md) for the complete contract.
 
 ---
 
 ## Compositing Pipeline
 
 ```mermaid
-graph LR
+graph TD
 %% styling
     classDef default fill: #1e1e1e, stroke: #333333, stroke-width: 1px, color: #ffffff
     classDef widget fill: #00a1e4, stroke: #ffffff, stroke-width: 2px, color: #ffffff
@@ -186,7 +186,7 @@ graph LR
     classDef out fill: #04e762, stroke: #333333, stroke-width: 1px, color: #000
 
     subgraph Snapshot [SmearorTranslucency::snapshot]
-        A["background Box (@window_bg_color × opacity × weight)"] --> C["tint ColorNode (color × opacity × 1-weight)"];
+        A["background Box<br>(@window_bg_color<br>× opacity<br>× weight)"] --> C["tint ColorNode<br>(color × opacity × 1-weight)"];
         C --> D["child content (always opaque)"];
     end
 
@@ -196,9 +196,9 @@ graph LR
     end
 
     subgraph Surface1 [io.smearor.Surface1]
-        E["Set BackgroundColor 'rgba(...)'"] --> F["set_background_color_with_animation"];
+        E["Set BackgroundColor<br>'rgba(...)'"] --> F["set_background_color_with_animation"];
         F --> W;
-        G["notify::*"] --> H["debounced PropertiesChanged (200ms)"];
+        G["notify::*"] --> H["debounced<br>PropertiesChanged<br>(200ms)"];
     end
 
     class E event;

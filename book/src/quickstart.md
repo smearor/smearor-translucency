@@ -35,7 +35,7 @@ fn build_ui(application: &libadwaita::Application, content: &gtk4::Widget) {
 }
 ```
 
-Then drive it at runtime — see [D-Bus Control](dbus.md):
+Then drive it at runtime - see [D-Bus Control](dbus.md):
 
 ```sh
 gdbus call --session --dest <app-id> --object-path /io/smearor/Surface \
