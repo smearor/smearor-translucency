@@ -1,0 +1,16 @@
+window.smearor-transparent {
+    background-color: transparent;
+    box-shadow: none;
+}
+
+window.smearor-transparent headerbar,
+window.smearor-transparent toolbarview,
+window.smearor-transparent .navigation-view {
+    background-color: transparent;
+}
+
+.smearor-translucency-background {
+    background-color: white;
+    background-color: @theme_bg_color;
+    background-color: @window_bg_color;
+}

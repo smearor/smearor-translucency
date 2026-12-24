@@ -36,25 +36,8 @@ pub const CHILDREN_CLASS: &str = "smearor-children-translucent";
 /// plus the default theme-colored backdrop for the background layer.
 /// The color declarations cascade as fallbacks - the first one the theme
 /// actually defines wins. App widgets painting their own backgrounds need
-/// app rules for `TRANSPARENT_CLASS`.
-pub const TRANSPARENT_CSS: &str = "\
-window.smearor-transparent {
-    background-color: transparent;
-    box-shadow: none;
-}
-
-window.smearor-transparent headerbar,
-window.smearor-transparent toolbarview,
-window.smearor-transparent .navigation-view {
-    background-color: transparent;
-}
-
-.smearor-translucency-background {
-    background-color: white;
-    background-color: @theme_bg_color;
-    background-color: @window_bg_color;
-}
-";
+/// app rules for `TRANSPARENT_CLASS`. Bundled in `translucency.css`.
+pub const TRANSPARENT_CSS: &str = include_str!("translucency.css");
 
 glib::wrapper! {
     /// Bin widget turning a window's background translucent without
