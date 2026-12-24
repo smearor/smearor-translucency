@@ -2,8 +2,9 @@
 
 ## interactive_demo
 
-An Adwaita window with live controls - opacity sliders, color toggles
-(the backdrop toggle crossfades between tint and the theme backdrop),
+An Adwaita window with live controls - opacity sliders, a backdrop
+tint picker built from the Smearor brand palette (switching tints
+lerps channels, "Theme" crossfades to the window backdrop),
 click-through, animation speed and easing - driving the widget's
 animated setters:
 

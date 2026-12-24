@@ -12,6 +12,7 @@ use gtk4::Label;
 use gtk4::Orientation;
 use gtk4::Scale;
 use gtk4::Switch;
+use gtk4::ToggleButton;
 use gtk4::Widget;
 use gtk4::gdk::RGBA;
 use gtk4::prelude::*;
@@ -22,6 +23,9 @@ use libadwaita::ApplicationWindow;
 use libadwaita::HeaderBar;
 use libadwaita::ToolbarView;
 use libadwaita::prelude::*;
+use smearor_commons_color::Color;
+use smearor_commons_color::PaletteDefinition;
+use smearor_commons_color::SMEAROR;
 use smearor_translucency::AnimationEasing;
 use smearor_translucency::SmearorTranslucency;
 use std::str::FromStr;
@@ -100,18 +104,48 @@ fn controls(translucency: &SmearorTranslucency) -> Widget {
         column.append(&slider);
     }
 
-    for (title, initial, setter) in [
-        (
-            "Background color (blue tint)",
-            RGBA::new(0.16, 0.24, 1.0, 0.35),
-            SmearorTranslucency::set_background_color_with_animation as fn(&SmearorTranslucency, Option<RGBA>),
-        ),
-        (
-            "Child background color (purple)",
-            RGBA::new(0.4, 0.2, 0.6, 1.0),
-            SmearorTranslucency::set_child_background_color_with_animation,
-        ),
-    ] {
+    // Backdrop tint picker: grouped toggles act like radio buttons over
+    // the Smearor brand palette. "Theme" selects `None` - switching
+    // tints lerps color channels, toggling to/from "Theme" crossfades
+    // against the theme backdrop.
+    let tint_label = Label::builder().label("Background color").halign(Align::Start).build();
+    column.append(&tint_label);
+    let swatches = gtk4::FlowBox::new();
+    swatches.set_row_spacing(6);
+    swatches.set_column_spacing(6);
+    swatches.set_max_children_per_line(3);
+    swatches.set_selection_mode(gtk4::SelectionMode::None);
+    let tints: Vec<(String, Option<RGBA>)> = std::iter::once(("Theme".to_string(), None))
+        .chain(SMEAROR.iter().map(|(slot, color)| {
+            let tint = RGBA::from(Color::<f64>::from(*color));
+            (brand_label(slot.name()), Some(RGBA::new(tint.red(), tint.green(), tint.blue(), 0.4)))
+        }))
+        .collect();
+    let mut group_leader: Option<ToggleButton> = None;
+    for (name, color) in tints {
+        let button = ToggleButton::with_label(&name);
+        match &group_leader {
+            Some(leader) => button.set_group(Some(leader)),
+            None => {
+                button.set_active(true);
+                group_leader = Some(button.clone());
+            }
+        }
+        let widget = translucency.clone();
+        button.connect_toggled(move |button| {
+            if button.is_active() {
+                widget.set_background_color_with_animation(color);
+            }
+        });
+        swatches.insert(&button, -1);
+    }
+    column.append(&swatches);
+
+    for (title, initial, setter) in [(
+        "Child background color (purple)",
+        RGBA::new(0.4, 0.2, 0.6, 1.0),
+        SmearorTranslucency::set_child_background_color_with_animation as fn(&SmearorTranslucency, Option<RGBA>),
+    )] {
         let row = Box::new(Orientation::Horizontal, 8);
         let label = Label::builder().label(title).halign(Align::Start).hexpand(true).build();
         let toggle = Switch::new();
@@ -159,4 +193,15 @@ fn controls(translucency: &SmearorTranslucency) -> Widget {
     column.append(&row);
 
     column.upcast()
+}
+
+/// `"selective-yellow"` -> `"Selective Yellow"` for the toggle labels.
+fn brand_label(name: &str) -> String {
+    name.split('-')
+        .map(|word| match word.chars().next() {
+            Some(first) => first.to_uppercase().chain(word.chars().skip(1)).collect(),
+            None => String::new(),
+        })
+        .collect::<Vec<String>>()
+        .join(" ")
 }
