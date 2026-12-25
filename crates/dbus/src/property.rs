@@ -7,6 +7,7 @@ use smearor_translucency::SmearorTranslucency;
 use smearor_translucency::property_name;
 use smearor_translucency_model::AnimationEasing;
 use smearor_translucency_model::env;
+use smearor_translucency_model::property;
 use std::str::FromStr;
 
 /// A property declared by `io.smearor.Surface1` (see
@@ -59,14 +60,14 @@ impl SurfaceProperty {
     /// The D-Bus property name declared in the interface XML.
     pub(crate) fn dbus_name(&self) -> &'static str {
         match self {
-            Self::BackgroundOpacity => "BackgroundOpacity",
-            Self::BackgroundColor => "BackgroundColor",
-            Self::ClickThrough => "ClickThrough",
-            Self::ChildBackgroundOpacity => "ChildBackgroundOpacity",
-            Self::ChildBackgroundColor => "ChildBackgroundColor",
-            Self::Animations => "Animations",
-            Self::AnimationSpeedMs => "AnimationSpeedMs",
-            Self::AnimationEasing => "AnimationEasing",
+            Self::BackgroundOpacity => property::BACKGROUND_OPACITY,
+            Self::BackgroundColor => property::BACKGROUND_COLOR,
+            Self::ClickThrough => property::CLICK_THROUGH,
+            Self::ChildBackgroundOpacity => property::CHILD_BACKGROUND_OPACITY,
+            Self::ChildBackgroundColor => property::CHILD_BACKGROUND_COLOR,
+            Self::Animations => property::ANIMATIONS,
+            Self::AnimationSpeedMs => property::ANIMATION_SPEED_MS,
+            Self::AnimationEasing => property::ANIMATION_EASING,
         }
     }
 
