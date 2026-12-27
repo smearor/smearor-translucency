@@ -6,6 +6,10 @@ use serde::Deserialize;
 use serde::Serialize;
 use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
+use smearor_commons_contract::DBusProperty;
+use smearor_commons_contract::DBusPropertyName;
+#[cfg(feature = "zbus")]
+use smearor_commons_contract::DBusVariantProperty;
 use smearor_commons_timing::Milliseconds;
 use std::fmt::Display;
 use std::fmt::Formatter;
@@ -49,9 +53,11 @@ pub enum SurfaceProperty {
     AnimationEasing(AnimationEasing),
 }
 
-impl SurfaceProperty {
+impl DBusProperty for SurfaceProperty {
+    type Error = InvalidSurfaceProperty;
+
     /// The property's D-Bus name on `io.smearor.Surface1`.
-    pub fn dbus_name(&self) -> &'static str {
+    fn dbus_name(&self) -> DBusPropertyName<'static> {
         match self {
             Self::BackgroundOpacity(_) => property::BACKGROUND_OPACITY,
             Self::BackgroundColor(_) => property::BACKGROUND_COLOR,
@@ -65,24 +71,16 @@ impl SurfaceProperty {
         }
     }
 
-    /// Whether `Properties.Set` accepts this property - read-only
-    /// report properties like `ClickThroughRegion` are skipped by
-    /// writers (process manager forwarding) rather than rejected by
-    /// each consumer.
-    pub fn is_writable(&self) -> bool {
-        !matches!(self, Self::ClickThroughRegion(_))
-    }
-
     /// Parses a `property`/`value` pair into the typed property - the
     /// inverse of [`Self::dbus_name`] + [`Display`]. Booleans accept
     /// `true`/`false`, `1`/`0`, `on`/`off` (case-insensitive) - the same
     /// spellings `IO_SMEAROR_SURFACE_*` consumers accept.
-    pub fn from_wire(property_name: &str, value: &str) -> Result<Self, InvalidSurfaceProperty> {
-        let invalid = |name: &'static str| InvalidSurfaceProperty::InvalidValue {
+    fn from_wire(property_name: &DBusPropertyName<'_>, value: &str) -> Result<Self, Self::Error> {
+        let invalid = |name: DBusPropertyName<'static>| InvalidSurfaceProperty::InvalidValue {
             property: name,
             value: value.to_string(),
         };
-        match property_name {
+        match *property_name {
             property::BACKGROUND_OPACITY => value
                 .parse::<Alpha>()
                 .map(Self::BackgroundOpacity)
@@ -108,7 +106,7 @@ impl SurfaceProperty {
             property::ANIMATION_EASING => AnimationEasing::from_str(value)
                 .map(Self::AnimationEasing)
                 .map_err(|_| invalid(property::ANIMATION_EASING)),
-            _ => Err(InvalidSurfaceProperty::UnknownName(property_name.to_string())),
+            _ => Err(InvalidSurfaceProperty::UnknownName(property_name.as_str().to_string())),
         }
     }
 }
@@ -128,6 +126,52 @@ impl Display for SurfaceProperty {
             Self::AnimationSpeedMs(milliseconds) => milliseconds.fmt(f),
             Self::AnimationEasing(easing) => easing.fmt(f),
         }
+    }
+}
+
+#[cfg(feature = "zbus")]
+#[cfg(feature = "zbus")]
+impl DBusVariantProperty for SurfaceProperty {
+    /// Decodes a `GetAll`/`PropertiesChanged` `(name, value)` pair
+    /// into the typed variant - the `OwnedVariant` counterpart of
+    /// [`Self::from_wire`]; unknown names and undecodable values yield
+    /// `None`.
+    fn from_variant(name: &DBusPropertyName<'_>, value: &zbus::OwnedVariant) -> Option<Self> {
+        use smearor_commons_dbus::VariantExt;
+        Some(match *name {
+            property::BACKGROUND_OPACITY => Self::BackgroundOpacity(Alpha::try_from(value).ok()?),
+            property::BACKGROUND_COLOR => Self::BackgroundColor(value.optional_parsed()?),
+            property::CLICK_THROUGH => Self::ClickThrough(value.flag()?),
+            property::CLICK_THROUGH_REGION => Self::ClickThroughRegion(SurfaceRegion::try_from(value).ok()?),
+            property::CHILD_BACKGROUND_OPACITY => Self::ChildBackgroundOpacity(Alpha::try_from(value).ok()?),
+            property::CHILD_BACKGROUND_COLOR => Self::ChildBackgroundColor(value.optional_parsed()?),
+            property::ANIMATIONS => Self::Animations(value.flag()?),
+            property::ANIMATION_SPEED_MS => Self::AnimationSpeedMs(Milliseconds::try_from(value).ok()?),
+            property::ANIMATION_EASING => Self::AnimationEasing(value.parsed()?),
+            _ => return None,
+        })
+    }
+}
+
+impl SurfaceProperty {
+    /// Whether `Properties.Set` accepts this property - read-only
+    /// report properties like `ClickThroughRegion` are skipped by
+    /// writers (process manager forwarding) rather than rejected by
+    /// each consumer.
+    pub fn is_writable(&self) -> bool {
+        !matches!(self, Self::ClickThroughRegion(_))
+    }
+}
+
+/// An `a(iiii)` variant (`Vec<(x, y, width, height)>`) as a
+/// [`SurfaceRegion`].
+#[cfg(feature = "zbus")]
+impl TryFrom<&zbus::OwnedVariant> for SurfaceRegion {
+    type Error = zbus::Error;
+
+    fn try_from(value: &zbus::OwnedVariant) -> Result<Self, Self::Error> {
+        use smearor_commons_dbus::VariantExt;
+        value.rects().map(SurfaceRegion::from).ok_or(zbus::Error::IncorrectType)
     }
 }
 
@@ -154,6 +198,7 @@ fn parse_color(value: &str) -> Option<Option<Color<f64>>> {
 mod tests {
     use super::*;
     use smearor_commons_geometry::Rectangle;
+    use crate::property::CLICK_THROUGH;
 
     /// `dbus_name`/`Display` round-trip through `from_wire`.
     #[test]
@@ -169,7 +214,7 @@ mod tests {
             SurfaceProperty::AnimationSpeedMs(Milliseconds::new(250)),
             SurfaceProperty::AnimationEasing(AnimationEasing::EaseOut),
         ] {
-            let parsed = SurfaceProperty::from_wire(property.dbus_name(), &property.to_string()).expect("parses");
+            let parsed = SurfaceProperty::from_wire(&property.dbus_name(), &property.to_string()).expect("parses");
             assert_eq!(parsed, property);
         }
     }
@@ -178,13 +223,13 @@ mod tests {
     #[test]
     fn test_from_wire_rejects() {
         assert_eq!(
-            SurfaceProperty::from_wire("NoSuchProperty", "x"),
+            SurfaceProperty::from_wire(&DBusPropertyName::new("NoSuchProperty"), "x"),
             Err(InvalidSurfaceProperty::UnknownName("NoSuchProperty".to_string()))
         );
         assert_eq!(
-            SurfaceProperty::from_wire("ClickThrough", "maybe"),
+            SurfaceProperty::from_wire(&CLICK_THROUGH, "maybe"),
             Err(InvalidSurfaceProperty::InvalidValue {
-                property: "ClickThrough",
+                property: CLICK_THROUGH,
                 value: "maybe".to_string()
             })
         );

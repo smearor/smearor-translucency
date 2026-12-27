@@ -1,8 +1,8 @@
-use crate::names::ERROR_INVALID_ARGS;
 use crate::property::SurfaceProperty;
 use crate::unknown_method::UnknownMethod;
 use glib::Variant;
 use gtk4::gio::DBusMethodInvocation;
+use smearor_commons_contract::well_known::ERROR_INVALID_ARGS;
 use smearor_translucency::SmearorTranslucency;
 use std::str::FromStr;
 

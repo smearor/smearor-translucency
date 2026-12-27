@@ -1,6 +1,4 @@
-use crate::forwarding::SignalForwarding;
 use crate::method::SurfaceMethod;
-use crate::names::ERROR_UNKNOWN_METHOD;
 use crate::names::INTERFACE_NAME;
 use crate::names::INTERFACE_XML;
 use crate::names::OBJECT_PATH;
@@ -11,6 +9,8 @@ use gtk4::gio::DBusConnection;
 use gtk4::gio::DBusNodeInfo;
 use gtk4::gio::RegistrationId;
 use gtk4::gio::prelude::ApplicationExt;
+use smearor_commons_contract::well_known::ERROR_UNKNOWN_METHOD;
+use smearor_commons_daemon::glib_forward::SignalForwarding;
 use smearor_translucency::SmearorTranslucency;
 use std::str::FromStr;
 use tracing::error;
@@ -28,7 +28,7 @@ pub struct SurfaceService {
     /// `Drop` can take it without moving out of `&mut self`.
     registration_id: Option<RegistrationId>,
     /// Debounced `PropertiesChanged` forwarding.
-    forwarding: SignalForwarding,
+    forwarding: SignalForwarding<SmearorTranslucency, SurfaceProperty>,
 }
 
 impl SurfaceService {
@@ -72,7 +72,7 @@ impl SurfaceService {
         match registration_id {
             Ok(registration_id) => {
                 info!(%OBJECT_PATH, %INTERFACE_NAME, "surface service: D-Bus interface registered");
-                let forwarding = SignalForwarding::new(connection, widget);
+                let forwarding = SignalForwarding::watching(connection, widget);
                 Some(Self {
                     connection: connection.clone(),
                     registration_id: Some(registration_id),

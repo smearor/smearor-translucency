@@ -16,7 +16,9 @@ default = []
 [dependencies]
 glib.workspace = true
 gtk4.workspace = true
-smearor-commons-color.workspace = true
+smearor-commons-contract = { workspace = true, features = ["glib"] }
+smearor-commons-daemon = { workspace = true, features = ["glib"] }
+smearor-commons-color = { workspace = true, features = ["glib"] }
 smearor-translucency-model.workspace = true
 smearor-translucency.workspace = true
 tracing.workspace = true

@@ -1,8 +1,13 @@
+use crate::names::INTERFACE_NAME;
+use crate::names::OBJECT_PATH;
 use crate::unknown_property::UnknownProperty;
 use glib::Variant;
 use glib::prelude::*;
 use gtk4::gdk::RGBA;
+use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
+use smearor_commons_contract::DBusPropertyName;
+use smearor_commons_daemon::glib_forward::GlibContract;
 use smearor_translucency::SmearorTranslucency;
 use smearor_translucency::property_name;
 use smearor_translucency_model::AnimationEasing;
@@ -63,7 +68,7 @@ impl SurfaceProperty {
     ];
 
     /// The D-Bus property name declared in the interface XML.
-    pub(crate) fn dbus_name(&self) -> &'static str {
+    pub(crate) fn dbus_name(&self) -> DBusPropertyName<'static> {
         match self {
             Self::BackgroundOpacity => property::BACKGROUND_OPACITY,
             Self::BackgroundColor => property::BACKGROUND_COLOR,
@@ -173,8 +178,8 @@ impl SurfaceProperty {
             // Read-only report property - gio reports the failed set as
             // a read-only property to the caller.
             Self::ClickThroughRegion => false,
-            Self::BackgroundOpacity => value.get::<f64>().is_some_and(|v| {
-                widget.set_background_opacity_with_animation(v);
+            Self::BackgroundOpacity => value.get::<Alpha>().is_some_and(|alpha| {
+                widget.set_background_opacity_with_animation(alpha);
                 true
             }),
             Self::BackgroundColor => value.get::<String>().is_some_and(|v| match parse_wire_color(&v) {
@@ -188,8 +193,8 @@ impl SurfaceProperty {
                 widget.set_click_through(v);
                 true
             }),
-            Self::ChildBackgroundOpacity => value.get::<f64>().is_some_and(|v| {
-                widget.set_child_background_opacity_with_animation(v);
+            Self::ChildBackgroundOpacity => value.get::<Alpha>().is_some_and(|alpha| {
+                widget.set_child_background_opacity_with_animation(alpha);
                 true
             }),
             Self::ChildBackgroundColor => value.get::<String>().is_some_and(|v| match parse_wire_color(&v) {
@@ -241,6 +246,23 @@ fn parse_env_bool(raw: &str) -> Option<bool> {
         "true" | "1" | "on" => Some(true),
         "false" | "0" | "off" => Some(false),
         _ => None,
+    }
+}
+
+impl GlibContract<SmearorTranslucency> for SurfaceProperty {
+    const INTERFACE_NAME: &'static str = INTERFACE_NAME;
+    const OBJECT_PATH: &'static str = OBJECT_PATH;
+
+    fn dbus_name(&self) -> DBusPropertyName<'static> {
+        self.dbus_name()
+    }
+
+    fn variant(&self, source: &SmearorTranslucency) -> Variant {
+        self.variant(source)
+    }
+
+    fn from_pspec_name(name: &str) -> Option<Self> {
+        Self::from_pspec_name(name)
     }
 }
 

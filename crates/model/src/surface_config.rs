@@ -99,6 +99,8 @@ impl SurfaceConfig {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use smearor_commons_contract::DBusProperty;
+    use crate::property::BACKGROUND_OPACITY;
 
     #[test]
     fn test_env_pairs_empty() {
@@ -147,7 +149,7 @@ mod tests {
     #[test]
     fn test_apply() {
         let mut config = SurfaceConfig::default();
-        config.apply(SurfaceProperty::from_wire("BackgroundOpacity", "0.8").expect("parses"));
+        config.apply(SurfaceProperty::from_wire(&BACKGROUND_OPACITY, "0.8").expect("parses"));
         assert_eq!(config.background_opacity, Some(Alpha::new(0.8)));
         config.apply(SurfaceProperty::ClickThrough(true));
         assert_eq!(config.click_through, Some(true));
