@@ -3,6 +3,7 @@ use crate::names::INTERFACE_NAME;
 use crate::names::INTERFACE_XML;
 use crate::names::OBJECT_PATH;
 use crate::property::SurfaceProperty;
+use glib::WeakRef;
 use glib::prelude::*;
 use gtk4::Application;
 use gtk4::gio::DBusConnection;
@@ -28,7 +29,7 @@ pub struct SurfaceService {
     /// `Drop` can take it without moving out of `&mut self`.
     registration_id: Option<RegistrationId>,
     /// Debounced `PropertiesChanged` forwarding.
-    forwarding: SignalForwarding<SmearorTranslucency, SurfaceProperty>,
+    forwarding: SignalForwarding<WeakRef<SmearorTranslucency>, SurfaceProperty>,
 }
 
 impl SurfaceService {

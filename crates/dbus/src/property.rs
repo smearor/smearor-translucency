@@ -8,6 +8,7 @@ use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
 use smearor_commons_contract::DBusPropertyName;
 use smearor_commons_contract::PspecName;
+use smearor_commons_daemon::glib_forward::Contract;
 use smearor_commons_daemon::glib_forward::GlibContract;
 use smearor_translucency::SmearorTranslucency;
 use smearor_translucency::property_name;
@@ -244,7 +245,7 @@ fn parse_env_bool(raw: &str) -> Option<bool> {
     }
 }
 
-impl GlibContract<SmearorTranslucency> for SurfaceProperty {
+impl Contract for SurfaceProperty {
     const INTERFACE_NAME: &'static str = INTERFACE_NAME;
     const OBJECT_PATH: &'static str = OBJECT_PATH;
     const ALL: &'static [Self] = Self::ALL;
@@ -253,12 +254,14 @@ impl GlibContract<SmearorTranslucency> for SurfaceProperty {
         self.dbus_name()
     }
 
-    fn variant(&self, source: &SmearorTranslucency) -> Variant {
-        self.variant(source)
-    }
-
     fn pspec_name(&self) -> PspecName<'static> {
         self.pspec_name()
+    }
+}
+
+impl GlibContract<SmearorTranslucency> for SurfaceProperty {
+    fn variant(&self, source: &SmearorTranslucency) -> Variant {
+        self.variant(source)
     }
 }
 
@@ -278,7 +281,7 @@ impl FromStr for SurfaceProperty {
 mod tests {
     use super::SurfaceProperty;
     use smearor_commons_contract::PspecName;
-    use smearor_commons_daemon::glib_forward::GlibContract;
+    use smearor_commons_daemon::glib_forward::Contract;
     use std::str::FromStr;
 
     #[test]
