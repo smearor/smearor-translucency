@@ -7,6 +7,7 @@ use gtk4::gdk::RGBA;
 use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
 use smearor_commons_contract::DBusPropertyName;
+use smearor_commons_contract::PspecName;
 use smearor_commons_daemon::glib_forward::GlibContract;
 use smearor_translucency::SmearorTranslucency;
 use smearor_translucency::property_name;
@@ -85,7 +86,7 @@ impl SurfaceProperty {
     /// The GObject property name emitted by `notify` -
     /// `smearor_translucency::property_name`, kebab-case on
     /// `SmearorTranslucency`.
-    fn pspec_name(&self) -> &'static str {
+    fn pspec_name(&self) -> PspecName<'static> {
         match self {
             Self::BackgroundOpacity => property_name::BACKGROUND_OPACITY,
             Self::BackgroundColor => property_name::BACKGROUND_COLOR,
@@ -146,12 +147,6 @@ impl SurfaceProperty {
             // have no environment override.
             Self::ClickThroughRegion => None?,
         })
-    }
-
-    /// Maps a `notify` pspec name to the D-Bus property, if the pspec is
-    /// covered by the interface.
-    pub(crate) fn from_pspec_name(name: &str) -> Option<Self> {
-        Self::ALL.iter().copied().find(|property| property.pspec_name() == name)
     }
 
     /// Current value as a D-Bus variant, read from `widget`.
@@ -252,6 +247,7 @@ fn parse_env_bool(raw: &str) -> Option<bool> {
 impl GlibContract<SmearorTranslucency> for SurfaceProperty {
     const INTERFACE_NAME: &'static str = INTERFACE_NAME;
     const OBJECT_PATH: &'static str = OBJECT_PATH;
+    const ALL: &'static [Self] = Self::ALL;
 
     fn dbus_name(&self) -> DBusPropertyName<'static> {
         self.dbus_name()
@@ -261,8 +257,8 @@ impl GlibContract<SmearorTranslucency> for SurfaceProperty {
         self.variant(source)
     }
 
-    fn from_pspec_name(name: &str) -> Option<Self> {
-        Self::from_pspec_name(name)
+    fn pspec_name(&self) -> PspecName<'static> {
+        self.pspec_name()
     }
 }
 
@@ -281,6 +277,8 @@ impl FromStr for SurfaceProperty {
 #[cfg(test)]
 mod tests {
     use super::SurfaceProperty;
+    use smearor_commons_contract::PspecName;
+    use smearor_commons_daemon::glib_forward::GlibContract;
     use std::str::FromStr;
 
     #[test]
@@ -298,8 +296,11 @@ mod tests {
 
     #[test]
     fn maps_notify_pspec_names() {
-        assert_eq!(SurfaceProperty::from_pspec_name("background-opacity"), Some(SurfaceProperty::BackgroundOpacity));
-        assert_eq!(SurfaceProperty::from_pspec_name("animations-enabled"), Some(SurfaceProperty::Animations));
-        assert_eq!(SurfaceProperty::from_pspec_name("child"), None);
+        assert_eq!(
+            SurfaceProperty::from_pspec_name(&PspecName::new("background-opacity")),
+            Some(SurfaceProperty::BackgroundOpacity)
+        );
+        assert_eq!(SurfaceProperty::from_pspec_name(&PspecName::new("animations-enabled")), Some(SurfaceProperty::Animations));
+        assert_eq!(SurfaceProperty::from_pspec_name(&PspecName::new("child")), None);
     }
 }

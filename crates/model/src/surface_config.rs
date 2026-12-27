@@ -99,8 +99,8 @@ impl SurfaceConfig {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use smearor_commons_contract::DBusProperty;
     use crate::property::BACKGROUND_OPACITY;
+    use smearor_commons_contract::DBusProperty;
 
     #[test]
     fn test_env_pairs_empty() {

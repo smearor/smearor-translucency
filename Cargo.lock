@@ -1130,9 +1130,9 @@ dependencies = [
 
 [[package]]
 name = "proc-macro2"
-version = "1.0.112"
+version = "1.0.113"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "98498feb02bb59e43915480cf71e8e2f2fa2e787c29705f563aab7b4a7916263"
+checksum = "00f528c9ee4b908f08eb962dc889d0131b4f10de6eecd9e83c18fbaee1bef229"
 dependencies = [
  "unicode-ident",
 ]
@@ -1380,7 +1380,7 @@ checksum = "a45c9b37f353e2af7d6d19bee9af91fb0c46dec0cdf92fa014e882ee916cb56b"
 [[package]]
 name = "smearor-commons-animation"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#e2c00e952909cc252a59637b4886773b3449a9a5"
+source = "git+https://github.com/smearor/smearor-commons.git#c00d267c6f79481cbe7b8462ec6ca9c9381f84f1"
 dependencies = [
  "gtk4",
  "serde",
@@ -1391,7 +1391,7 @@ dependencies = [
 [[package]]
 name = "smearor-commons-color"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#e2c00e952909cc252a59637b4886773b3449a9a5"
+source = "git+https://github.com/smearor/smearor-commons.git#c00d267c6f79481cbe7b8462ec6ca9c9381f84f1"
 dependencies = [
  "glib",
  "gtk4",
@@ -1404,7 +1404,7 @@ dependencies = [
 [[package]]
 name = "smearor-commons-contract"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#e2c00e952909cc252a59637b4886773b3449a9a5"
+source = "git+https://github.com/smearor/smearor-commons.git#c00d267c6f79481cbe7b8462ec6ca9c9381f84f1"
 dependencies = [
  "glib",
  "thiserror",
@@ -1414,7 +1414,7 @@ dependencies = [
 [[package]]
 name = "smearor-commons-daemon"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#e2c00e952909cc252a59637b4886773b3449a9a5"
+source = "git+https://github.com/smearor/smearor-commons.git#c00d267c6f79481cbe7b8462ec6ca9c9381f84f1"
 dependencies = [
  "gio",
  "glib",
@@ -1428,7 +1428,7 @@ dependencies = [
 [[package]]
 name = "smearor-commons-dbus"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#e2c00e952909cc252a59637b4886773b3449a9a5"
+source = "git+https://github.com/smearor/smearor-commons.git#c00d267c6f79481cbe7b8462ec6ca9c9381f84f1"
 dependencies = [
  "serde",
  "serde_json",
@@ -1441,7 +1441,7 @@ dependencies = [
 [[package]]
 name = "smearor-commons-geometry"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#e2c00e952909cc252a59637b4886773b3449a9a5"
+source = "git+https://github.com/smearor/smearor-commons.git#c00d267c6f79481cbe7b8462ec6ca9c9381f84f1"
 dependencies = [
  "schemars",
  "serde",
@@ -1451,7 +1451,7 @@ dependencies = [
 [[package]]
 name = "smearor-commons-timing"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#e2c00e952909cc252a59637b4886773b3449a9a5"
+source = "git+https://github.com/smearor/smearor-commons.git#c00d267c6f79481cbe7b8462ec6ca9c9381f84f1"
 dependencies = [
  "schemars",
  "serde",
@@ -1461,7 +1461,7 @@ dependencies = [
 [[package]]
 name = "smearor-commons-xdg"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#e2c00e952909cc252a59637b4886773b3449a9a5"
+source = "git+https://github.com/smearor/smearor-commons.git#c00d267c6f79481cbe7b8462ec6ca9c9381f84f1"
 dependencies = [
  "serde",
 ]
@@ -1475,6 +1475,7 @@ dependencies = [
  "libadwaita",
  "smearor-commons-animation",
  "smearor-commons-color",
+ "smearor-commons-contract",
  "smearor-translucency-model",
 ]
 
@@ -1653,9 +1654,9 @@ dependencies = [
 
 [[package]]
 name = "tokio"
-version = "1.55.0"
+version = "1.55.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ecb21a858e7bdbe77dd1bc4a733743458aa1264d26f127ee7de297c57de2af1e"
+checksum = "a24fcb985fb3225094813ef0a31bf46ac93c9cae3c875f0930cf111b55c347ec"
 dependencies = [
  "pin-project-lite",
 ]

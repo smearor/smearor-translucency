@@ -197,8 +197,8 @@ fn parse_color(value: &str) -> Option<Option<Color<f64>>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use smearor_commons_geometry::Rectangle;
     use crate::property::CLICK_THROUGH;
+    use smearor_commons_geometry::Rectangle;
 
     /// `dbus_name`/`Display` round-trip through `from_wire`.
     #[test]
