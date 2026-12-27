@@ -1,5 +1,6 @@
 use crate::AnimationEasing;
 use crate::InvalidSurfaceProperty;
+use crate::SurfaceRegion;
 use crate::property;
 use serde::Deserialize;
 use serde::Serialize;
@@ -31,6 +32,10 @@ pub enum SurfaceProperty {
     BackgroundColor(Option<Color<f64>>),
     /// `ClickThrough` (b) - pass input through the surface to windows below.
     ClickThrough(bool),
+    /// `ClickThroughRegion` (a(iiii), read) - the surface-coordinate
+    /// rectangles still taking input while `ClickThrough` is on; the
+    /// wire-string form is `"x,y,w,h;x,y,w,h"` (empty = empty region).
+    ClickThroughRegion(SurfaceRegion),
     /// `ChildBackgroundOpacity` (d) - opacity of the child backdrop.
     ChildBackgroundOpacity(Alpha),
     /// `ChildBackgroundColor` (s) - color of the child backdrop; the
@@ -51,12 +56,21 @@ impl SurfaceProperty {
             Self::BackgroundOpacity(_) => property::BACKGROUND_OPACITY,
             Self::BackgroundColor(_) => property::BACKGROUND_COLOR,
             Self::ClickThrough(_) => property::CLICK_THROUGH,
+            Self::ClickThroughRegion(_) => property::CLICK_THROUGH_REGION,
             Self::ChildBackgroundOpacity(_) => property::CHILD_BACKGROUND_OPACITY,
             Self::ChildBackgroundColor(_) => property::CHILD_BACKGROUND_COLOR,
             Self::Animations(_) => property::ANIMATIONS,
             Self::AnimationSpeedMs(_) => property::ANIMATION_SPEED_MS,
             Self::AnimationEasing(_) => property::ANIMATION_EASING,
         }
+    }
+
+    /// Whether `Properties.Set` accepts this property - read-only
+    /// report properties like `ClickThroughRegion` are skipped by
+    /// writers (process manager forwarding) rather than rejected by
+    /// each consumer.
+    pub fn is_writable(&self) -> bool {
+        !matches!(self, Self::ClickThroughRegion(_))
     }
 
     /// Parses a `property`/`value` pair into the typed property - the
@@ -75,6 +89,10 @@ impl SurfaceProperty {
                 .map_err(|_| invalid(property::BACKGROUND_OPACITY)),
             property::BACKGROUND_COLOR => parse_color(value).map(Self::BackgroundColor).ok_or_else(|| invalid(property::BACKGROUND_COLOR)),
             property::CLICK_THROUGH => parse_flag(value).map(Self::ClickThrough).ok_or_else(|| invalid(property::CLICK_THROUGH)),
+            property::CLICK_THROUGH_REGION => value
+                .parse::<SurfaceRegion>()
+                .map(Self::ClickThroughRegion)
+                .map_err(|_| invalid(property::CLICK_THROUGH_REGION)),
             property::CHILD_BACKGROUND_OPACITY => value
                 .parse::<Alpha>()
                 .map(Self::ChildBackgroundOpacity)
@@ -106,6 +124,7 @@ impl Display for SurfaceProperty {
                 None => Ok(()),
             },
             Self::ClickThrough(flag) | Self::Animations(flag) => flag.fmt(f),
+            Self::ClickThroughRegion(region) => region.fmt(f),
             Self::AnimationSpeedMs(milliseconds) => milliseconds.fmt(f),
             Self::AnimationEasing(easing) => easing.fmt(f),
         }
@@ -133,6 +152,7 @@ fn parse_color(value: &str) -> Option<Option<Color<f64>>> {
 
 #[cfg(test)]
 mod tests {
+    use smearor_commons_geometry::Rectangle;
     use super::*;
 
     /// `dbus_name`/`Display` round-trip through `from_wire`.
@@ -142,6 +162,7 @@ mod tests {
             SurfaceProperty::BackgroundOpacity(Alpha::new(0.7)),
             SurfaceProperty::BackgroundColor(Some("#102030".parse().unwrap())),
             SurfaceProperty::ClickThrough(true),
+            SurfaceProperty::ClickThroughRegion(SurfaceRegion::from(vec![Rectangle::from_xywh(23, 24, 1924, 38)])),
             SurfaceProperty::ChildBackgroundOpacity(Alpha::new(0.5)),
             SurfaceProperty::ChildBackgroundColor(Some("#203040".parse().unwrap())),
             SurfaceProperty::Animations(false),

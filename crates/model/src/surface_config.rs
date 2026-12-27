@@ -91,6 +91,7 @@ impl SurfaceConfig {
             SurfaceProperty::Animations(animations) => self.animations = Some(animations),
             SurfaceProperty::AnimationSpeedMs(speed) => self.animation_speed_ms = Some(speed),
             SurfaceProperty::AnimationEasing(easing) => self.animation_easing = Some(easing),
+            SurfaceProperty::ClickThroughRegion(_) => {}
         }
     }
 }

@@ -1353,6 +1353,7 @@ name = "smearor-commons-geometry"
 version = "0.1.0"
 source = "git+https://github.com/smearor/smearor-commons.git#0906a6441c23358f630aa85d539834a3198ee3c4"
 dependencies = [
+ "schemars",
  "serde",
 ]
 
@@ -1401,6 +1402,7 @@ dependencies = [
  "serde_json",
  "smearor-commons-animation",
  "smearor-commons-color",
+ "smearor-commons-geometry",
  "smearor-commons-timing",
  "thiserror",
 ]

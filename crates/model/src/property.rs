@@ -14,6 +14,12 @@ pub const BACKGROUND_COLOR: &str = "BackgroundColor";
 /// `ClickThrough` (b) - pass input through the surface to windows below.
 pub const CLICK_THROUGH: &str = "ClickThrough";
 
+/// `ClickThroughRegion` (a(iiii), read) - the surface-coordinate
+/// rectangles still taking input while `ClickThrough` is on. Read-only
+/// properties are not injected - there is no `IO_SMEAROR_SURFACE_*`
+/// variable.
+pub const CLICK_THROUGH_REGION: &str = "ClickThroughRegion";
+
 /// `ChildBackgroundOpacity` (d) - opacity of the child backdrop.
 pub const CHILD_BACKGROUND_OPACITY: &str = "ChildBackgroundOpacity";
 
