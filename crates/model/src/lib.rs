@@ -11,10 +11,12 @@ mod animation_easing;
 pub mod env;
 mod invalid_surface_property;
 pub mod property;
+mod surface_config;
 mod surface_property;
 mod unknown_animation_easing;
 
 pub use animation_easing::AnimationEasing;
 pub use invalid_surface_property::InvalidSurfaceProperty;
+pub use surface_config::SurfaceConfig;
 pub use surface_property::SurfaceProperty;
 pub use unknown_animation_easing::UnknownAnimationEasing;

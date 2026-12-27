@@ -3,6 +3,9 @@ use crate::InvalidSurfaceProperty;
 use crate::property;
 use serde::Deserialize;
 use serde::Serialize;
+use smearor_commons_color::Alpha;
+use smearor_commons_color::Color;
+use smearor_commons_timing::Milliseconds;
 use std::fmt::Display;
 use std::fmt::Formatter;
 use std::str::FromStr;
@@ -22,19 +25,21 @@ use std::str::FromStr;
 #[serde(rename_all = "camelCase")]
 pub enum SurfaceProperty {
     /// `BackgroundOpacity` (d) - opacity of the surface backdrop.
-    BackgroundOpacity(f64),
-    /// `BackgroundColor` (s) - CSS color of the surface backdrop.
-    BackgroundColor(String),
+    BackgroundOpacity(Alpha),
+    /// `BackgroundColor` (s) - color of the surface backdrop; the
+    /// empty wire string carries `None` ("unset").
+    BackgroundColor(Option<Color<f64>>),
     /// `ClickThrough` (b) - pass input through the surface to windows below.
     ClickThrough(bool),
     /// `ChildBackgroundOpacity` (d) - opacity of the child backdrop.
-    ChildBackgroundOpacity(f64),
-    /// `ChildBackgroundColor` (s) - CSS color of the child backdrop.
-    ChildBackgroundColor(String),
+    ChildBackgroundOpacity(Alpha),
+    /// `ChildBackgroundColor` (s) - color of the child backdrop; the
+    /// empty wire string carries `None` ("unset").
+    ChildBackgroundColor(Option<Color<f64>>),
     /// `Animations` (b) - animate opacity transitions.
     Animations(bool),
     /// `AnimationSpeedMs` (t) - transition duration in milliseconds.
-    AnimationSpeedMs(u64),
+    AnimationSpeedMs(Milliseconds),
     /// `AnimationEasing` (s) - the transition timing curve.
     AnimationEasing(AnimationEasing),
 }
@@ -65,19 +70,21 @@ impl SurfaceProperty {
         };
         match property_name {
             property::BACKGROUND_OPACITY => value
-                .parse::<f64>()
+                .parse::<Alpha>()
                 .map(Self::BackgroundOpacity)
                 .map_err(|_| invalid(property::BACKGROUND_OPACITY)),
-            property::BACKGROUND_COLOR => Ok(Self::BackgroundColor(value.to_string())),
+            property::BACKGROUND_COLOR => parse_color(value).map(Self::BackgroundColor).ok_or_else(|| invalid(property::BACKGROUND_COLOR)),
             property::CLICK_THROUGH => parse_flag(value).map(Self::ClickThrough).ok_or_else(|| invalid(property::CLICK_THROUGH)),
             property::CHILD_BACKGROUND_OPACITY => value
-                .parse::<f64>()
+                .parse::<Alpha>()
                 .map(Self::ChildBackgroundOpacity)
                 .map_err(|_| invalid(property::CHILD_BACKGROUND_OPACITY)),
-            property::CHILD_BACKGROUND_COLOR => Ok(Self::ChildBackgroundColor(value.to_string())),
+            property::CHILD_BACKGROUND_COLOR => parse_color(value)
+                .map(Self::ChildBackgroundColor)
+                .ok_or_else(|| invalid(property::CHILD_BACKGROUND_COLOR)),
             property::ANIMATIONS => parse_flag(value).map(Self::Animations).ok_or_else(|| invalid(property::ANIMATIONS)),
             property::ANIMATION_SPEED_MS => value
-                .parse::<u64>()
+                .parse::<Milliseconds>()
                 .map(Self::AnimationSpeedMs)
                 .map_err(|_| invalid(property::ANIMATION_SPEED_MS)),
             property::ANIMATION_EASING => AnimationEasing::from_str(value)
@@ -94,7 +101,10 @@ impl Display for SurfaceProperty {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::BackgroundOpacity(opacity) | Self::ChildBackgroundOpacity(opacity) => opacity.fmt(f),
-            Self::BackgroundColor(color) | Self::ChildBackgroundColor(color) => color.fmt(f),
+            Self::BackgroundColor(color) | Self::ChildBackgroundColor(color) => match color {
+                Some(color) => color.fmt(f),
+                None => Ok(()),
+            },
             Self::ClickThrough(flag) | Self::Animations(flag) => flag.fmt(f),
             Self::AnimationSpeedMs(milliseconds) => milliseconds.fmt(f),
             Self::AnimationEasing(easing) => easing.fmt(f),
@@ -112,6 +122,15 @@ fn parse_flag(value: &str) -> Option<bool> {
     }
 }
 
+/// Parses `value` as an optional [`Color`]: the empty wire string
+/// carries `None` ("unset"), anything else must parse as a color.
+fn parse_color(value: &str) -> Option<Option<Color<f64>>> {
+    if value.is_empty() {
+        return Some(None);
+    }
+    value.parse::<Color<f64>>().ok().map(Some)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -120,13 +139,13 @@ mod tests {
     #[test]
     fn test_from_wire_round_trip() {
         for property in [
-            SurfaceProperty::BackgroundOpacity(0.7),
-            SurfaceProperty::BackgroundColor("#102030".to_string()),
+            SurfaceProperty::BackgroundOpacity(Alpha::new(0.7)),
+            SurfaceProperty::BackgroundColor(Some("#102030".parse().unwrap())),
             SurfaceProperty::ClickThrough(true),
-            SurfaceProperty::ChildBackgroundOpacity(0.5),
-            SurfaceProperty::ChildBackgroundColor("#203040".to_string()),
+            SurfaceProperty::ChildBackgroundOpacity(Alpha::new(0.5)),
+            SurfaceProperty::ChildBackgroundColor(Some("#203040".parse().unwrap())),
             SurfaceProperty::Animations(false),
-            SurfaceProperty::AnimationSpeedMs(250),
+            SurfaceProperty::AnimationSpeedMs(Milliseconds::new(250)),
             SurfaceProperty::AnimationEasing(AnimationEasing::EaseOut),
         ] {
             let parsed = SurfaceProperty::from_wire(property.dbus_name(), &property.to_string()).expect("parses");
