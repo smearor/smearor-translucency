@@ -249,14 +249,16 @@ impl SmearorTranslucencyImpl {
         };
         let class = crate::translucency::translucency::CHILDREN_CLASS;
         // A backend may own the descendant styling (e.g. card chrome on
-        // a board surface) - its rule replaces the blanket provider.
+        // a board surface) - it sees every state change (the rest state
+        // arrives as `None`/`1.0`) so it can install and remove its own
+        // rule; `true` means its rule replaces the blanket provider.
         let translucent = self.children_translucent();
-        let backend_owned = translucent
-            && self
-                .backend
-                .borrow()
-                .as_ref()
-                .is_some_and(|backend| backend.apply_child_background(*self.child_background_color.borrow(), self.child_background_opacity.get()));
+        let backend_owned = self.backend.borrow().as_ref().is_some_and(|backend| {
+            backend.apply_child_background(
+                translucent.then_some(*self.child_background_color.borrow()).flatten(),
+                if translucent { self.child_background_opacity.get() } else { 1.0 },
+            )
+        });
         if !translucent || backend_owned {
             root.remove_css_class(class);
             if let (Some(provider), Some(display)) = (self.child_provider.borrow_mut().take(), self.child_display.borrow_mut().take()) {
