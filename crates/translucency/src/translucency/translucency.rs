@@ -1,6 +1,7 @@
 use crate::translucency::imp::translucency::SmearorTranslucencyImpl;
+use glib::ControlFlow;
+use glib::Object;
 use glib::subclass::prelude::*;
-use glib::{ControlFlow, Object};
 use gtk4::Accessible;
 use gtk4::Buildable;
 use gtk4::ConstraintTarget;
