@@ -63,8 +63,11 @@ mod tests {
         for property in SurfaceProperty::ALL {
             let name = property.dbus_name();
             assert!(interface.lookup_property(name).is_some(), "missing property {name}");
-            for method in [format!("Set{name}"), format!("Get{name}")] {
-                assert!(interface.lookup_method(&method).is_some(), "missing method {method}");
+            assert!(interface.lookup_method(&format!("Get{name}")).is_some(), "missing method Get{name}");
+            if property.is_writable() {
+                assert!(interface.lookup_method(&format!("Set{name}")).is_some(), "missing method Set{name}");
+            } else {
+                assert!(interface.lookup_method(&format!("Set{name}")).is_none(), "read-only property declares Set{name}");
             }
         }
         // And the other direction: the declared names the service will

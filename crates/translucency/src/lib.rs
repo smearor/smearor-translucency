@@ -28,5 +28,6 @@
 pub mod translucency;
 
 pub use translucency::property_name;
+pub use translucency::surface_backend::SurfaceBackend;
 pub use translucency::translucency::SmearorTranslucency;
 pub use translucency::translucency::TRANSPARENT_CLASS;

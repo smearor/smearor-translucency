@@ -41,7 +41,7 @@ impl EnvironmentOverrides {
     fn from_lookup(lookup: impl Fn(&'static str) -> Option<String>) -> Self {
         let values = SurfaceProperty::ALL
             .iter()
-            .filter_map(|property| lookup(property.env_name()).map(|raw| (*property, raw)))
+            .filter_map(|property| property.env_name().and_then(&lookup).map(|raw| (*property, raw)))
             .collect();
         Self { values }
     }
@@ -60,7 +60,7 @@ impl EnvironmentOverrides {
                 warn!(
                     property = property.dbus_name(),
                     value = raw,
-                    env = property.env_name(),
+                    env = ?property.env_name(),
                     "ignoring unparsable surface env override"
                 );
                 continue;
@@ -111,7 +111,7 @@ mod tests {
         for (env_name, raw) in samples {
             let property = SurfaceProperty::ALL
                 .iter()
-                .find(|property| property.env_name() == *env_name)
+                .find(|property| property.env_name() == Some(*env_name))
                 .unwrap_or_else(|| panic!("no property for {env_name}"));
             assert!(property.parse_env(raw).is_some(), "{env_name}={raw} failed to parse");
         }
@@ -125,7 +125,9 @@ mod tests {
     #[test]
     fn env_names_share_the_prefix() {
         for property in SurfaceProperty::ALL {
-            assert!(property.env_name().starts_with(ENV_PREFIX));
+            if let Some(env_name) = property.env_name() {
+                assert!(env_name.starts_with(ENV_PREFIX));
+            }
         }
     }
 }

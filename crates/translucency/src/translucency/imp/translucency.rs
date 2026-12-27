@@ -1,8 +1,10 @@
+use crate::translucency::surface_backend::SurfaceBackend;
 use crate::translucency::translucency::SmearorTranslucency;
 use crate::translucency::translucency::TRANSPARENT_CSS;
 use glib::ParamSpec;
 use glib::Properties;
 use glib::Value;
+use glib::Variant;
 use gtk4::Box;
 use gtk4::CssProvider;
 use gtk4::Orientation;
@@ -16,6 +18,7 @@ use smearor_translucency_model::AnimationEasing;
 use std::cell::Cell;
 use std::cell::RefCell;
 use std::collections::HashSet;
+use std::rc::Rc;
 
 /// Implementation details of [`SmearorTranslucency`].
 ///
@@ -53,6 +56,22 @@ pub struct SmearorTranslucencyImpl {
     /// Whether pointer input falls through the window to whatever is below.
     #[property(get, set = Self::set_click_through)]
     pub click_through: Cell<bool>,
+
+    /// Whether the widget applies the click-through input region
+    /// itself. `false` delegates the surface region to the installed
+    /// [`SurfaceBackend`] - or leaves it to the app when none is set -
+    /// while `set_click_through` keeps storing state. Adapter wiring;
+    /// not part of `io.smearor.Surface1`.
+    #[property(get, set = Self::set_input_region_managed, default = true)]
+    pub input_region_managed: Cell<bool>,
+
+    /// The last input region reported through
+    /// [`SmearorTranslucency::set_click_through_region`], as `a(iiii)`
+    /// `(x, y, width, height)` rectangles in surface coordinates.
+    /// Read-only: backends write it through the setter so `notify`
+    /// fires only on real changes (frame-clock resyncs stay quiet).
+    #[property(get, explicit_notify, builder(&*<Vec<(i32, i32, i32, i32)> as glib::variant::StaticVariantType>::static_variant_type()))]
+    pub click_through_region: RefCell<Variant>,
 
     /// Alpha applied to the background every descendant widget paints;
     /// `1.0` leaves child styling untouched. The setter clamps, so the
@@ -96,6 +115,9 @@ pub struct SmearorTranslucencyImpl {
 
     /// The display `child_provider` was installed on, for removal.
     child_display: RefCell<Option<Display>>,
+
+    /// The installed [`SurfaceBackend`] (`None` = built-in applies).
+    backend: RefCell<Option<Rc<dyn SurfaceBackend>>>,
 }
 
 impl Default for SmearorTranslucencyImpl {
@@ -112,8 +134,11 @@ impl Default for SmearorTranslucencyImpl {
             animation_easing: Cell::new(AnimationEasing::default()),
             theme_weight: Cell::new(1.0),
             background: Box::new(Orientation::Vertical, 0),
+            input_region_managed: Cell::new(true),
+            click_through_region: RefCell::new(Vec::<(i32, i32, i32, i32)>::new().to_variant()),
             child_provider: RefCell::new(None),
             child_display: RefCell::new(None),
+            backend: RefCell::new(None),
         }
     }
 }
@@ -223,7 +248,16 @@ impl SmearorTranslucencyImpl {
             return;
         };
         let class = crate::translucency::translucency::CHILDREN_CLASS;
-        if !self.children_translucent() {
+        // A backend may own the descendant styling (e.g. card chrome on
+        // a board surface) - its rule replaces the blanket provider.
+        let translucent = self.children_translucent();
+        let backend_owned = translucent
+            && self
+                .backend
+                .borrow()
+                .as_ref()
+                .is_some_and(|backend| backend.apply_child_background(*self.child_background_color.borrow(), self.child_background_opacity.get()));
+        if !translucent || backend_owned {
             root.remove_css_class(class);
             if let (Some(provider), Some(display)) = (self.child_provider.borrow_mut().take(), self.child_display.borrow_mut().take()) {
                 gtk4::style_context_remove_provider_for_display(&display, &provider);
@@ -274,7 +308,15 @@ impl SmearorTranslucencyImpl {
     }
 
     /// Applies the click-through input region once a surface exists.
+    /// Unmanaged mode delegates to the backend - or stays away
+    /// entirely when the app applies regions manually.
     fn apply_input_region(&self) {
+        if !self.input_region_managed.get() {
+            if let Some(backend) = self.backend.borrow().as_ref() {
+                backend.apply_input_region(self.click_through.get());
+            }
+            return;
+        }
         let Some(surface) = self.obj().native().and_then(|native| native.surface()) else {
             return;
         };
@@ -283,6 +325,33 @@ impl SmearorTranslucencyImpl {
         } else {
             surface.set_input_region(None);
         }
+    }
+
+    /// `input-region-managed` flips immediately re-route the apply:
+    /// `true` restores the built-in empty/full region, `false` hands
+    /// the surface to the backend (or the app).
+    fn set_input_region_managed(&self, managed: bool) {
+        self.input_region_managed.set(managed);
+        self.apply_input_region();
+    }
+
+    /// Stores `region` on the read-only `click-through-region` pspec.
+    /// Identical regions don't `notify` - frame-clock resyncs stay
+    /// quiet and the D-Bus settle window doesn't fire.
+    pub fn set_click_through_region(&self, region: &gtk4::cairo::Region) {
+        let variant = region_variant(region);
+        if self.click_through_region.replace(variant.clone()) != variant {
+            self.obj().notify_click_through_region();
+        }
+    }
+
+    /// Installs or clears the [`SurfaceBackend`] and re-runs the
+    /// backend-delegated applies so it can claim (or hand back) its
+    /// domains.
+    pub fn set_backend(&self, backend: Option<Rc<dyn SurfaceBackend>>) {
+        self.backend.replace(backend);
+        self.apply_input_region();
+        self.sync_child_background();
     }
 
     /// A set `background-color` replaces the theme backdrop: it rests at
@@ -405,4 +474,14 @@ impl WidgetImpl for SmearorTranslucencyImpl {
             widget.snapshot_child(child, snapshot);
         }
     }
+}
+
+/// Decomposes `region` into the `a(iiii)` `(x, y, width, height)`
+/// variant the `click-through-region` pspec carries.
+fn region_variant(region: &gtk4::cairo::Region) -> Variant {
+    let rects: Vec<(i32, i32, i32, i32)> = (0..region.num_rectangles())
+        .map(|index| region.rectangle(index))
+        .map(|rect| (rect.x(), rect.y(), rect.width(), rect.height()))
+        .collect();
+    rects.to_variant()
 }

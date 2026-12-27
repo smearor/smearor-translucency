@@ -24,6 +24,10 @@ pub(crate) enum SurfaceProperty {
     BackgroundColor,
     /// `ClickThrough` (b, readwrite) - empty input region on the surface.
     ClickThrough,
+    /// `ClickThroughRegion` (a(iiii), read) - the surface-coordinate
+    /// rectangles still taking input while click-through is on.
+    /// Read-only live state reported by the region backend.
+    ClickThroughRegion,
     /// `ChildBackgroundOpacity` (d, readwrite) - alpha applied to
     /// descendant backgrounds; writes animate.
     ChildBackgroundOpacity,
@@ -55,6 +59,7 @@ impl SurfaceProperty {
         Self::Animations,
         Self::AnimationSpeedMs,
         Self::AnimationEasing,
+        Self::ClickThroughRegion,
     ];
 
     /// The D-Bus property name declared in the interface XML.
@@ -63,6 +68,7 @@ impl SurfaceProperty {
             Self::BackgroundOpacity => property::BACKGROUND_OPACITY,
             Self::BackgroundColor => property::BACKGROUND_COLOR,
             Self::ClickThrough => property::CLICK_THROUGH,
+            Self::ClickThroughRegion => property::CLICK_THROUGH_REGION,
             Self::ChildBackgroundOpacity => property::CHILD_BACKGROUND_OPACITY,
             Self::ChildBackgroundColor => property::CHILD_BACKGROUND_COLOR,
             Self::Animations => property::ANIMATIONS,
@@ -79,6 +85,7 @@ impl SurfaceProperty {
             Self::BackgroundOpacity => property_name::BACKGROUND_OPACITY,
             Self::BackgroundColor => property_name::BACKGROUND_COLOR,
             Self::ClickThrough => property_name::CLICK_THROUGH,
+            Self::ClickThroughRegion => property_name::CLICK_THROUGH_REGION,
             Self::ChildBackgroundOpacity => property_name::CHILD_BACKGROUND_OPACITY,
             Self::ChildBackgroundColor => property_name::CHILD_BACKGROUND_COLOR,
             Self::Animations => property_name::ANIMATIONS_ENABLED,
@@ -91,8 +98,8 @@ impl SurfaceProperty {
     /// property at spawn - the shared `smearor_translucency_model::env`
     /// names (`IO_SMEAROR_SURFACE_BACKGROUND_OPACITY`,
     /// `IO_SMEAROR_SURFACE_ANIMATION_SPEED_MS`, ...).
-    pub(crate) fn env_name(&self) -> &'static str {
-        match self {
+    pub(crate) fn env_name(&self) -> Option<&'static str> {
+        Some(match self {
             Self::BackgroundOpacity => env::IO_SMEAROR_SURFACE_BACKGROUND_OPACITY,
             Self::BackgroundColor => env::IO_SMEAROR_SURFACE_BACKGROUND_COLOR,
             Self::ClickThrough => env::IO_SMEAROR_SURFACE_CLICK_THROUGH,
@@ -101,7 +108,15 @@ impl SurfaceProperty {
             Self::Animations => env::IO_SMEAROR_SURFACE_ANIMATIONS,
             Self::AnimationSpeedMs => env::IO_SMEAROR_SURFACE_ANIMATION_SPEED_MS,
             Self::AnimationEasing => env::IO_SMEAROR_SURFACE_ANIMATION_EASING,
-        }
+            // Read-only live state is reported, not injected.
+            Self::ClickThroughRegion => return None,
+        })
+    }
+
+    /// Whether `Properties.Set`/`SetX` accept the property - read-only
+    /// report properties are skipped by writers.
+    pub(crate) fn is_writable(&self) -> bool {
+        !matches!(self, Self::ClickThroughRegion)
     }
 
     /// Parses a `IO_SMEAROR_SURFACE_*` environment value into the
@@ -110,6 +125,9 @@ impl SurfaceProperty {
     /// (case-insensitive), colors and `AnimationEasing` use their
     /// `FromStr` names, `''` unsets a color.
     pub(crate) fn parse_env(&self, raw: &str) -> Option<Variant> {
+        if !self.is_writable() {
+            return None;
+        }
         Some(match self {
             Self::BackgroundOpacity | Self::ChildBackgroundOpacity => raw.parse::<f64>().ok()?.to_variant(),
             Self::AnimationSpeedMs => raw.parse::<u64>().ok()?.to_variant(),
@@ -119,6 +137,9 @@ impl SurfaceProperty {
                 raw.to_variant()
             }
             Self::ClickThrough | Self::Animations => parse_env_bool(raw)?.to_variant(),
+            // Guarded by `is_writable` above - read-only properties
+            // have no environment override.
+            Self::ClickThroughRegion => None?,
         })
     }
 
@@ -134,6 +155,7 @@ impl SurfaceProperty {
             Self::BackgroundOpacity => widget.background_opacity().to_variant(),
             Self::BackgroundColor => wire_color(widget.background_color()).to_variant(),
             Self::ClickThrough => widget.click_through().to_variant(),
+            Self::ClickThroughRegion => widget.click_through_region(),
             Self::ChildBackgroundOpacity => widget.child_background_opacity().to_variant(),
             Self::ChildBackgroundColor => wire_color(widget.child_background_color()).to_variant(),
             Self::Animations => widget.animations_enabled().to_variant(),
@@ -148,6 +170,9 @@ impl SurfaceProperty {
     /// caller).
     pub(crate) fn set(&self, widget: &SmearorTranslucency, value: &Variant) -> bool {
         match self {
+            // Read-only report property - gio reports the failed set as
+            // a read-only property to the caller.
+            Self::ClickThroughRegion => false,
             Self::BackgroundOpacity => value.get::<f64>().is_some_and(|v| {
                 widget.set_background_opacity_with_animation(v);
                 true

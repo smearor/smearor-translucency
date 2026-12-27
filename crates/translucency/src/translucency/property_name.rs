@@ -15,6 +15,17 @@ pub const BACKGROUND_COLOR: &str = "background-color";
 /// `click-through` (b) - empty input region on the surface.
 pub const CLICK_THROUGH: &str = "click-through";
 
+/// `input-region-managed` (b, default `true`) - whether the widget
+/// applies the click-through input region itself; `false` delegates
+/// the surface region to the installed backend (or the app).
+/// Adapter wiring, not part of the `io.smearor.Surface1` contract.
+pub const INPUT_REGION_MANAGED: &str = "input-region-managed";
+
+/// `click-through-region` (variant `a(iiii)`, read-only) - the last
+/// input region the backend reported, as `(x, y, width, height)`
+/// rectangles in surface coordinates.
+pub const CLICK_THROUGH_REGION: &str = "click-through-region";
+
 /// `child-background-opacity` (d) - alpha applied to descendant
 /// backgrounds, `0.0`-`1.0`.
 pub const CHILD_BACKGROUND_OPACITY: &str = "child-background-opacity";

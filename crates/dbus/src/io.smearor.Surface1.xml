@@ -1,7 +1,7 @@
 <node>
   <interface name="io.smearor.Surface1">
     <annotation name="org.gtk.GDBus.DocString"
-      value="Surface translucency control for a SmearorTranslucency-wrapped window. Methods and properties mirror the widget's Rust API; all changes - D-Bus, animations, application code - emit PropertiesChanged after a 200ms settle window. Color properties accept CSS color strings ('#rrggbb[aa]', 'rgb()'/'rgba()', 'hsl()'/'hsla()' or a named color); the empty string unsets them back to the theme default."/>
+      value="Surface translucency control for a SmearorTranslucency-wrapped window. Methods and properties mirror the widget's Rust API; all changes - D-Bus, animations, application code - emit PropertiesChanged after a 200ms settle window. Color properties accept CSS color strings ('#rrggbb[aa]', 'rgb()'/'rgba()', 'hsl()'/'hsla()' or a named color); the empty string unsets them back to the theme default. 'ClickThroughRegion' is read-only live state: the (x, y, width, height) rectangles in surface coordinates still taking input while click-through is on, reported by the active input-region backend."/>
     <method name="SetBackgroundOpacity">
       <arg name="value" type="d" direction="in"/>
     </method>
@@ -19,6 +19,9 @@
     </method>
     <method name="GetClickThrough">
       <arg name="value" type="b" direction="out"/>
+    </method>
+    <method name="GetClickThroughRegion">
+      <arg name="value" type="a(iiii)" direction="out"/>
     </method>
     <method name="SetChildBackgroundOpacity">
       <arg name="value" type="d" direction="in"/>
@@ -57,6 +60,9 @@
       <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="true"/>
     </property>
     <property name="ClickThrough" type="b" access="readwrite">
+      <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="true"/>
+    </property>
+    <property name="ClickThroughRegion" type="a(iiii)" access="read">
       <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="true"/>
     </property>
     <property name="ChildBackgroundOpacity" type="d" access="readwrite">

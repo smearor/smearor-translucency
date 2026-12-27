@@ -1,4 +1,5 @@
 use crate::translucency::imp::translucency::SmearorTranslucencyImpl;
+use crate::translucency::surface_backend::SurfaceBackend;
 use glib::ControlFlow;
 use glib::Object;
 use glib::subclass::prelude::*;
@@ -6,6 +7,7 @@ use gtk4::Accessible;
 use gtk4::Buildable;
 use gtk4::ConstraintTarget;
 use gtk4::Widget;
+use gtk4::cairo::Region;
 use gtk4::gdk::RGBA;
 use smearor_commons_animation::Interpolate;
 use smearor_commons_animation::Span;
@@ -14,7 +16,9 @@ use smearor_commons_animation::drive;
 use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
 use smearor_translucency_model::AnimationEasing;
+use smearor_translucency_model::SurfaceRegion;
 use std::cell::Cell;
+use std::rc::Rc;
 use std::time::Duration;
 
 /// CSS class applied to the toplevel while the widget renders see-through.
@@ -265,12 +269,48 @@ impl SmearorTranslucency {
     pub fn see_through(&self) -> bool {
         self.imp().see_through()
     }
+
+    /// Installs `backend` for the app-specific applies (`None`
+    /// restores the built-ins); see [`SurfaceBackend`].
+    pub fn set_backend(&self, backend: Option<Rc<dyn SurfaceBackend>>) {
+        self.imp().set_backend(backend);
+    }
+
+    /// Reports the effective input region - backends call this after
+    /// applying their `ClickThrough` region so D-Bus consumers see the
+    /// live footprint. Identical regions don't `notify`
+    /// `click-through-region`, keeping frame-clock resyncs quiet.
+    pub fn set_click_through_region(&self, region: &Region) {
+        self.imp().set_click_through_region(region);
+    }
+
+    /// The last reported click-through region as the contract's
+    /// [`SurfaceRegion`]; empty until a backend reports one.
+    pub fn surface_region(&self) -> SurfaceRegion {
+        self.click_through_region()
+            .get::<Vec<(i32, i32, i32, i32)>>()
+            .map(SurfaceRegion::from)
+            .unwrap_or_default()
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use glib::MainContext;
+    use gtk4::CssProvider;
+    use gtk4::Orientation;
+    use gtk4::STYLE_PROVIDER_PRIORITY_USER;
+    use gtk4::Snapshot;
+    use gtk4::WidgetPaintable;
+    use gtk4::cairo::RectangleInt;
+    use gtk4::cairo::Region;
+    use gtk4::gdk::Display;
+    use gtk4::gsk::RenderNode;
     use gtk4::prelude::*;
+    use gtk4::style_context_add_provider_for_display;
+    use gtk4::style_context_remove_provider_for_display;
+    use std::cell::RefCell;
 
     /// GTK initializes once per process and pins the initializing
     /// thread - each `#[test]` would run on its own thread, so all
@@ -288,12 +328,67 @@ mod tests {
         see_through_tracks_child_background();
         child_background_css_parses_without_errors();
         child_background_css_actually_paints();
+        click_through_region_reports_and_dedups();
+        unmanaged_input_region_delegates_to_the_backend();
+    }
+
+    /// `set_click_through_region` decomposes the cairo region into
+    /// `a(iiii)` on the pspec and only notifies on real changes.
+    fn click_through_region_reports_and_dedups() {
+        let widget = SmearorTranslucency::new();
+        let notifies = Rc::new(Cell::new(0u32));
+        let count = notifies.clone();
+        widget.connect_notify_local(Some("click-through-region"), move |_, _| count.set(count.get() + 1));
+
+        let region = Region::create_rectangle(&RectangleInt::new(23, 24, 1924, 38));
+        let _ = region.union_rectangle(&RectangleInt::new(49, 85, 138, 46));
+        widget.set_click_through_region(&region);
+        assert_eq!(notifies.get(), 1);
+        let rects = widget.click_through_region().get::<Vec<(i32, i32, i32, i32)>>().unwrap_or_default();
+        assert_eq!(rects.len(), 2);
+        assert!(rects.contains(&(23, 24, 1924, 38)), "rects: {rects:?}");
+        assert!(!widget.surface_region().is_empty());
+
+        // Same region again: no notify.
+        widget.set_click_through_region(&region);
+        assert_eq!(notifies.get(), 1);
+    }
+
+    /// `input-region-managed=false` routes `ClickThrough` to the
+    /// backend; `true` keeps the widget's own apply.
+    fn unmanaged_input_region_delegates_to_the_backend() {
+        #[derive(Debug, Default)]
+        struct Probe {
+            calls: RefCell<Vec<bool>>,
+        }
+        impl SurfaceBackend for Probe {
+            fn apply_input_region(&self, click_through: bool) -> bool {
+                self.calls.borrow_mut().push(click_through);
+                true
+            }
+        }
+        let widget = SmearorTranslucency::new();
+        let probe = Rc::new(Probe::default());
+        widget.set_backend(Some(probe.clone()));
+
+        // Managed (default): the backend stays out of region applies.
+        widget.set_click_through(true);
+        assert!(probe.calls.borrow().is_empty());
+
+        widget.set_input_region_managed(false);
+        assert_eq!(probe.calls.borrow().as_slice(), &[true]);
+        widget.set_click_through(false);
+        assert_eq!(probe.calls.borrow().as_slice(), &[true, false]);
+
+        widget.set_backend(None);
+        widget.set_click_through(true);
+        assert_eq!(probe.calls.borrow().as_slice(), &[true, false]);
     }
 
     fn opacity_scales_the_background_layer_not_the_child() {
         let widget = SmearorTranslucency::new();
-        let child = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
-        widget.set_child(Some(child.upcast_ref::<gtk4::Widget>()));
+        let child = gtk4::Box::new(Orientation::Vertical, 0);
+        widget.set_child(Some(child.upcast_ref::<Widget>()));
         widget.set_background_opacity(0.5);
         assert_eq!(widget.background_opacity(), 0.5);
         // GTK stores a widget's opacity quantized to u8 - 0.5 reads back
@@ -309,9 +404,9 @@ mod tests {
     fn background_color_replaces_the_theme_backdrop() {
         let widget = SmearorTranslucency::new();
         assert!(widget.imp().background.is_visible());
-        widget.set_background_color(Some(gtk4::gdk::RGBA::new(0.0, 0.0, 1.0, 1.0)));
+        widget.set_background_color(Some(RGBA::new(0.0, 0.0, 1.0, 1.0)));
         assert!(!widget.imp().background.is_visible());
-        widget.set_background_color(None::<gtk4::gdk::RGBA>);
+        widget.set_background_color(None::<RGBA>);
         assert!(widget.imp().background.is_visible());
     }
 
@@ -320,12 +415,12 @@ mod tests {
     fn theme_weight_tracks_the_tint_state() {
         let widget = SmearorTranslucency::new();
         assert_eq!(widget.imp().theme_weight.get(), 1.0);
-        widget.set_background_color(Some(gtk4::gdk::RGBA::new(0.0, 0.0, 1.0, 1.0)));
+        widget.set_background_color(Some(RGBA::new(0.0, 0.0, 1.0, 1.0)));
         assert_eq!(widget.imp().theme_weight.get(), 0.0);
-        widget.set_background_color(None::<gtk4::gdk::RGBA>);
+        widget.set_background_color(None::<RGBA>);
         assert_eq!(widget.imp().theme_weight.get(), 1.0);
         // Mid-fade the weight shows the theme node under the tint.
-        widget.set_background_color(Some(gtk4::gdk::RGBA::new(1.0, 0.0, 0.0, 0.5)));
+        widget.set_background_color(Some(RGBA::new(1.0, 0.0, 0.0, 0.5)));
         widget.imp().set_theme_weight(0.4);
         assert!(widget.imp().background.is_visible());
         assert_eq!(widget.imp().background.opacity(), 0.4);
@@ -350,13 +445,13 @@ mod tests {
         widget.set_background_opacity(1.0);
         assert!(!widget.see_through());
 
-        let opaque = gtk4::gdk::RGBA::new(0.0, 0.0, 1.0, 1.0);
+        let opaque = RGBA::new(0.0, 0.0, 1.0, 1.0);
         widget.set_background_color(Some(opaque));
         assert!(!widget.see_through());
-        let tinted = gtk4::gdk::RGBA::new(0.0, 0.0, 1.0, 0.3);
+        let tinted = RGBA::new(0.0, 0.0, 1.0, 0.3);
         widget.set_background_color(Some(tinted));
         assert!(widget.see_through());
-        widget.set_background_color(None::<gtk4::gdk::RGBA>);
+        widget.set_background_color(None::<RGBA>);
         assert!(!widget.see_through());
 
         widget.set_click_through(true);
@@ -372,9 +467,9 @@ mod tests {
         widget.set_child_background_opacity(1.0);
         assert!(!widget.see_through());
 
-        widget.set_child_background_color(Some(gtk4::gdk::RGBA::new(1.0, 0.0, 0.0, 1.0)));
+        widget.set_child_background_color(Some(RGBA::new(1.0, 0.0, 0.0, 1.0)));
         assert!(widget.see_through());
-        widget.set_child_background_color(None::<gtk4::gdk::RGBA>);
+        widget.set_child_background_color(None::<RGBA>);
         assert!(!widget.see_through());
     }
 
@@ -383,14 +478,14 @@ mod tests {
         for (opacity, color) in [
             (0.5, None),
             (0.0, None),
-            (1.0, Some(gtk4::gdk::RGBA::new(0.2, 0.4, 1.0, 0.8))),
-            (0.5, Some(gtk4::gdk::RGBA::new(0.1, 0.1, 0.1, 1.0))),
+            (1.0, Some(RGBA::new(0.2, 0.4, 1.0, 0.8))),
+            (0.5, Some(RGBA::new(0.1, 0.1, 0.1, 1.0))),
         ] {
             widget.set_child_background_opacity(opacity);
             widget.set_child_background_color(color);
             let css = widget.imp().child_background_css();
-            let provider = gtk4::CssProvider::new();
-            let errors = std::rc::Rc::new(std::cell::Cell::new(0u32));
+            let provider = CssProvider::new();
+            let errors = Rc::new(Cell::new(0u32));
             let count = errors.clone();
             provider.connect_parsing_error(move |_, _, _| count.set(count.get() + 1));
             provider.load_from_string(&css);
@@ -405,15 +500,15 @@ mod tests {
     fn child_background_css_actually_paints() {
         let widget = SmearorTranslucency::new();
         widget.set_child_background_opacity(0.5);
-        let Some(display) = gtk4::gdk::Display::default() else {
+        let Some(display) = Display::default() else {
             return;
         };
-        let provider = gtk4::CssProvider::new();
+        let provider = CssProvider::new();
         // A defined variable so the @window_bg_color branch is taken.
         provider.load_from_string(&format!("@define-color window_bg_color #202020; {}", widget.imp().child_background_css()));
-        gtk4::style_context_add_provider_for_display(&display, &provider, gtk4::STYLE_PROVIDER_PRIORITY_USER);
+        style_context_add_provider_for_display(&display, &provider, STYLE_PROVIDER_PRIORITY_USER);
 
-        let probe = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        let probe = gtk4::Box::new(Orientation::Vertical, 0);
         probe.set_size_request(50, 50);
         let window = gtk4::Window::new();
         window.add_css_class(CHILDREN_CLASS);
@@ -422,14 +517,14 @@ mod tests {
         // Mapping a toplevel takes an async configure roundtrip with the
         // compositor - pump until the probe is actually mapped, give up
         // on headless setups.
-        let context = gtk4::glib::MainContext::default();
+        let context = MainContext::default();
         let mut settle = 0;
         for _ in 0..150 {
             while context.pending() {
                 context.iteration(false);
             }
             if !probe.is_mapped() {
-                std::thread::sleep(std::time::Duration::from_millis(5));
+                std::thread::sleep(Duration::from_millis(5));
                 continue;
             }
             // Keep pumping past the map until the compositor has run a
@@ -438,7 +533,7 @@ mod tests {
             if settle > 20 {
                 break;
             }
-            std::thread::sleep(std::time::Duration::from_millis(5));
+            std::thread::sleep(Duration::from_millis(5));
         }
         if !probe.is_mapped() {
             window.close();
@@ -447,7 +542,7 @@ mod tests {
 
         /// Collects every `ColorNode` alpha in the subtree - the blanket
         /// rule's contribution is the one at `child-background-opacity`.
-        fn color_alphas(node: &gtk4::gsk::RenderNode, depth: usize, found: &mut Vec<f32>) {
+        fn color_alphas(node: &RenderNode, depth: usize, found: &mut Vec<f32>) {
             if depth > 24 {
                 return;
             }
@@ -455,7 +550,7 @@ mod tests {
                 found.push(color.color().alpha());
                 return;
             }
-            let children: Vec<gtk4::gsk::RenderNode> = if let Some(node) = node.downcast_ref::<gtk4::gsk::ContainerNode>() {
+            let children: Vec<RenderNode> = if let Some(node) = node.downcast_ref::<gtk4::gsk::ContainerNode>() {
                 (0..node.n_children()).map(|i| node.child(i)).collect()
             } else if let Some(node) = node.downcast_ref::<gtk4::gsk::TransformNode>() {
                 vec![node.child().clone()]
@@ -475,8 +570,8 @@ mod tests {
 
         // `WidgetPaintable` on the window's direct child snapshots an
         // empty node - the window's own paintable carries the subtree.
-        let paintable = gtk4::WidgetPaintable::new(Some(&window));
-        let snapshot = gtk4::Snapshot::new();
+        let paintable = WidgetPaintable::new(Some(&window));
+        let snapshot = Snapshot::new();
         paintable.snapshot(&snapshot, 100.0, 100.0);
         let mut alphas = Vec::new();
         if let Some(node) = snapshot.to_node() {
@@ -484,6 +579,6 @@ mod tests {
         }
         assert!(alphas.contains(&0.5), "blanket rule did not paint a 0.5-alpha background (nodes: {alphas:?})");
         window.close();
-        gtk4::style_context_remove_provider_for_display(&display, &provider);
+        style_context_remove_provider_for_display(&display, &provider);
     }
 }

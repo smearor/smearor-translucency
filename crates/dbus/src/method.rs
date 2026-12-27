@@ -60,7 +60,7 @@ impl FromStr for SurfaceMethod {
 
     fn from_str(name: &str) -> Result<Self, Self::Err> {
         name.strip_prefix("Set")
-            .and_then(|property| SurfaceProperty::from_str(property).ok().map(Self::Set))
+            .and_then(|property| SurfaceProperty::from_str(property).ok().filter(SurfaceProperty::is_writable).map(Self::Set))
             .or_else(|| {
                 name.strip_prefix("Get")
                     .and_then(|property| SurfaceProperty::from_str(property).ok().map(Self::Get))

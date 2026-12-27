@@ -36,6 +36,17 @@ impl SurfaceRegion {
     }
 }
 
+/// The `a(iiii)` `(x, y, width, height)` tuples of the D-Bus wire
+/// shape - the convenient conversion for `Variant` decoders.
+impl From<Vec<(i32, i32, i32, i32)>> for SurfaceRegion {
+    fn from(rects: Vec<(i32, i32, i32, i32)>) -> Self {
+        rects
+            .into_iter()
+            .map(|(x, y, width, height)| Rectangle::from_xywh(x, y, width, height))
+            .collect()
+    }
+}
+
 impl From<Vec<Rectangle<i32>>> for SurfaceRegion {
     fn from(rects: Vec<Rectangle<i32>>) -> Self {
         Self(rects)
