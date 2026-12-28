@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 300" font-family="'Source Code Pro',ui-monospace,monospace">
+  <rect width="660" height="300" rx="14" fill="#0a0e16" stroke="#1c2433"/>
+
+  <text x="330" y="36" fill="#8b98ad" font-size="11" letter-spacing="2" text-anchor="middle">IO_SMEAROR_SURFACE_* — SPAWN-TIME DESIRED STATE</text>
+
+  <defs>
+    <marker id="envArrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+      <path d="M 0 0 L 8 4 L 0 8 z" fill="#89fc00"/>
+    </marker>
+  </defs>
+
+  <!-- producer -->
+  <rect x="30" y="65" width="230" height="170" rx="10" fill="#10151f" stroke="#1c2433"/>
+  <text x="145" y="88" fill="#dc0073" font-size="10.5" text-anchor="middle" letter-spacing="1.5">PROCESS MANAGER</text>
+  <g font-size="9.5" fill="#8b98ad">
+    <text x="45" y="114">SurfaceConfig {</text>
+    <text x="60" y="130" fill="#e8ecf4">background_opacity: Some(0.6),</text>
+    <text x="60" y="146" fill="#e8ecf4">animations: Some(true)</text>
+    <text x="45" y="162">}</text>
+    <text x="45" y="204" fill="#89fc00">.env_pairs()</text>
+  </g>
+
+  <!-- env handoff -->
+  <line x1="262" y1="128" x2="392" y2="128" stroke="#89fc00" stroke-width="2" marker-end="url(#envArrow)"/>
+  <text x="327" y="120" fill="#89fc00" font-size="9.5" text-anchor="middle">exec + env</text>
+  <g font-size="8.5" fill="#5a6577" text-anchor="middle">
+    <text x="327" y="152">…_BACKGROUND_OPACITY=0.6</text>
+    <text x="327" y="167">…_ANIMATIONS=true</text>
+    <text x="327" y="182">…_ANIMATION_SPEED_MS=600</text>
+  </g>
+
+  <!-- consumer -->
+  <rect x="400" y="65" width="230" height="170" rx="10" fill="#10151f" stroke="#1c2433"/>
+  <text x="515" y="88" fill="#00a1e4" font-size="10.5" text-anchor="middle" letter-spacing="1.5">THE APPLICATION</text>
+  <g font-size="9.5" fill="#8b98ad">
+    <text x="415" y="114" fill="#00a1e4">EnvironmentOverrides</text>
+    <text x="415" y="130" fill="#00a1e4">  ::from_env()</text>
+    <text x="415" y="152">.apply(&amp;backend)</text>
+    <text x="430" y="168" fill="#e8ecf4">same path as</text>
+    <text x="430" y="182" fill="#e8ecf4">Properties.Set</text>
+    <text x="415" y="208" fill="#5a6577">unparsable → warn + skip</text>
+  </g>
+
+  <text x="330" y="272" fill="#8b98ad" font-size="10.5" text-anchor="middle">one canonical name per writable property — shared literals prevent drift between the repos</text>
+</svg>

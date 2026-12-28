@@ -4,7 +4,10 @@ The four visual properties fade smoothly when animations are enabled -
 the widget interpolates on the frame clock via
 `smearor-commons-animation`'s `TimedAnimation`:
 
-<img src="img/opacity-fade.svg" alt="Opacity fading along an easing curve">
+<figure class="diagram">
+  <img src="img/opacity-fade.svg" alt="An ease-in-out curve fading opacity from 1.0 to 0.5 over the configured animation speed, with frame-clock notify ticks along the way">
+  <figcaption>interpolated values ride the frame clock - subscribers see the settled value</figcaption>
+</figure>
 
 ## Animated setters
 

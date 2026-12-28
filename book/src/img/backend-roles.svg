@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 300" font-family="'Source Code Pro',ui-monospace,monospace">
+  <rect width="660" height="300" rx="14" fill="#0a0e16" stroke="#1c2433"/>
+
+  <text x="330" y="36" fill="#8b98ad" font-size="11" letter-spacing="2" text-anchor="middle">SURFACEBACKEND — TWO ROLES, ONE TRAIT</text>
+
+  <defs>
+    <marker id="roleArrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+      <path d="M 0 0 L 8 4 L 0 8 z" fill="#89fc00"/>
+    </marker>
+  </defs>
+
+  <!-- LEFT: apply hooks inside the widget -->
+  <rect x="30" y="58" width="295" height="185" rx="10" fill="#10151f" stroke="#1c2433"/>
+  <text x="177" y="82" fill="#dc0073" font-size="10.5" text-anchor="middle" letter-spacing="1.5">APPLY HOOKS — INSIDE THE WIDGET</text>
+
+  <rect x="55" y="96" width="245" height="34" rx="6" fill="#161c28" stroke="#e8ecf4"/>
+  <text x="177" y="117" fill="#e8ecf4" font-size="9.5" text-anchor="middle">SmearorTranslucency</text>
+
+  <line x1="177" y1="132" x2="177" y2="154" stroke="#89fc00" stroke-width="2" marker-end="url(#roleArrow)"/>
+  <text x="188" y="148" fill="#89fc00" font-size="9">set_backend()</text>
+
+  <rect x="55" y="158" width="245" height="34" rx="6" fill="#161c28" stroke="#dc0073" stroke-dasharray="4 3"/>
+  <text x="177" y="179" fill="#e8ecf4" font-size="9.5" text-anchor="middle">app-side SurfaceBackend impl</text>
+
+  <text x="177" y="214" fill="#8b98ad" font-size="9" text-anchor="middle">apply_child_background(color, opacity)</text>
+  <text x="177" y="230" fill="#8b98ad" font-size="9" text-anchor="middle">apply_input_region(click_through)</text>
+
+  <!-- RIGHT: the served object -->
+  <rect x="335" y="58" width="295" height="185" rx="10" fill="#10151f" stroke="#1c2433"/>
+  <text x="482" y="82" fill="#00a1e4" font-size="10.5" text-anchor="middle" letter-spacing="1.5">SERVED OBJECT — SERVICE SIDE</text>
+
+  <rect x="360" y="96" width="245" height="34" rx="6" fill="#161c28" stroke="#00a1e4"/>
+  <text x="482" y="117" fill="#e8ecf4" font-size="9.5" text-anchor="middle">SurfaceService</text>
+
+  <line x1="482" y1="132" x2="482" y2="154" stroke="#89fc00" stroke-width="2" marker-end="url(#roleArrow)"/>
+  <text x="493" y="148" fill="#89fc00" font-size="9">register_backend()</text>
+
+  <rect x="360" y="158" width="245" height="34" rx="6" fill="#161c28" stroke="#00a1e4" stroke-dasharray="4 3"/>
+  <text x="482" y="179" fill="#e8ecf4" font-size="9.5" text-anchor="middle">Rc&lt;dyn SurfaceBackend&gt;</text>
+
+  <text x="482" y="214" fill="#8b98ad" font-size="9" text-anchor="middle">capabilities() → filtered interface</text>
+  <text x="482" y="230" fill="#8b98ad" font-size="9" text-anchor="middle">watch(cb) → PropertiesChanged</text>
+
+  <text x="330" y="274" fill="#8b98ad" font-size="10.5" text-anchor="middle">the backdrop rendering stays widget-owned - only the applies and the contract state are delegated</text>
+</svg>

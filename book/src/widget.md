@@ -4,7 +4,10 @@
 via `child` and the widget paints a dedicated **background layer** below
 it whose opacity and tint are configurable independently of the content.
 
-<img src="img/translucency-layers.svg" alt="Layer stack: background layer fades, content stays opaque">
+<figure class="diagram">
+  <img src="img/translucency-layers.svg" alt="Layer stack: the background layer fades between theme color and transparent while the content subtree on top stays fully opaque, the desktop beneath shows through wherever alpha is below one">
+  <figcaption>only the backdrop layer fades - the content on top keeps full contrast</figcaption>
+</figure>
 
 ## Properties
 
