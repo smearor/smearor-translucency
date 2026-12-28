@@ -53,6 +53,9 @@
     <method name="GetAnimationEasing">
       <arg name="value" type="s" direction="out"/>
     </method>
+    <method name="GetSupportedProperties">
+      <arg name="value" type="as" direction="out"/>
+    </method>
     <property name="BackgroundOpacity" type="d" access="readwrite">
       <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="true"/>
     </property>
@@ -78,6 +81,9 @@
       <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="true"/>
     </property>
     <property name="AnimationEasing" type="s" access="readwrite">
+      <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="true"/>
+    </property>
+    <property name="SupportedProperties" type="as" access="read">
       <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="true"/>
     </property>
   </interface>

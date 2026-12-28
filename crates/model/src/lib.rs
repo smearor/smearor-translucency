@@ -11,6 +11,7 @@ mod animation_easing;
 pub mod env;
 mod invalid_surface_property;
 pub mod property;
+mod supported_properties;
 mod surface_capabilities;
 mod surface_config;
 mod surface_property;
@@ -20,6 +21,7 @@ mod unknown_animation_easing;
 
 pub use animation_easing::AnimationEasing;
 pub use invalid_surface_property::InvalidSurfaceProperty;
+pub use supported_properties::SupportedProperties;
 pub use surface_capabilities::SurfaceCapabilities;
 pub use surface_config::SurfaceConfig;
 pub use surface_property::SurfaceProperty;

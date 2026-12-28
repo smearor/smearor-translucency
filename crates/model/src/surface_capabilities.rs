@@ -52,6 +52,7 @@ impl SurfaceCapabilities {
 
 impl ContractCapabilities for SurfaceCapabilities {
     const ALL: Self = Self::ALL;
+    const ALWAYS_DECLARED: &'static [DBusPropertyName<'static>] = &[property::SUPPORTED_PROPERTIES];
     const PROPERTY_FLAGS: &'static [(Self, DBusPropertyName<'static>)] = &[
         (Self::BACKGROUND_OPACITY, property::BACKGROUND_OPACITY),
         (Self::BACKGROUND_COLOR, property::BACKGROUND_COLOR),
@@ -90,7 +91,8 @@ mod tests {
     #[test]
     fn all_lists_every_declared_property() {
         let names = SurfaceCapabilities::ALL.supported_properties().collect::<Vec<_>>();
-        assert_eq!(names.len(), 9);
+        assert_eq!(names.len(), 10);
         assert!(names.contains(&crate::property::CLICK_THROUGH_REGION));
+        assert!(names.contains(&crate::property::SUPPORTED_PROPERTIES));
     }
 }

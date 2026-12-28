@@ -51,6 +51,9 @@ pub(crate) enum SurfaceProperty {
     /// `"ease-in-out"`, `"ease-out"`, `"ease-out-cubic"` or
     /// `"ease-out-sine"`.
     AnimationEasing,
+    /// `SupportedProperties` (as, read) - the property names the
+    /// backend declares.
+    SupportedProperties,
 }
 
 impl SurfaceProperty {
@@ -69,6 +72,7 @@ impl SurfaceProperty {
         Self::AnimationSpeedMs,
         Self::AnimationEasing,
         Self::ClickThroughRegion,
+        Self::SupportedProperties,
     ];
 
     /// The D-Bus property name declared in the interface XML.
@@ -83,6 +87,7 @@ impl SurfaceProperty {
             Self::Animations => property::ANIMATIONS,
             Self::AnimationSpeedMs => property::ANIMATION_SPEED_MS,
             Self::AnimationEasing => property::ANIMATION_EASING,
+            Self::SupportedProperties => property::SUPPORTED_PROPERTIES,
         }
     }
 
@@ -100,6 +105,7 @@ impl SurfaceProperty {
             Self::Animations => property_name::ANIMATIONS_ENABLED,
             Self::AnimationSpeedMs => property_name::ANIMATION_SPEED_MS,
             Self::AnimationEasing => property_name::ANIMATION_EASING,
+            Self::SupportedProperties => property_name::SUPPORTED_PROPERTIES,
         }
     }
 
@@ -118,14 +124,14 @@ impl SurfaceProperty {
             Self::AnimationSpeedMs => env::IO_SMEAROR_SURFACE_ANIMATION_SPEED_MS,
             Self::AnimationEasing => env::IO_SMEAROR_SURFACE_ANIMATION_EASING,
             // Read-only live state is reported, not injected.
-            Self::ClickThroughRegion => return None,
+            Self::ClickThroughRegion | Self::SupportedProperties => return None,
         })
     }
 
     /// Whether `Properties.Set`/`SetX` accept the property - read-only
     /// report properties are skipped by writers.
     pub(crate) fn is_writable(&self) -> bool {
-        !matches!(self, Self::ClickThroughRegion)
+        !matches!(self, Self::ClickThroughRegion | Self::SupportedProperties)
     }
 
     /// Parses a `IO_SMEAROR_SURFACE_*` environment value into the
@@ -148,7 +154,7 @@ impl SurfaceProperty {
             Self::ClickThrough | Self::Animations => parse_env_bool(raw)?.to_variant(),
             // Guarded by `is_writable` above - read-only properties
             // have no environment override.
-            Self::ClickThroughRegion => None?,
+            Self::ClickThroughRegion | Self::SupportedProperties => None?,
         })
     }
 
@@ -173,6 +179,12 @@ impl SurfaceProperty {
             Self::Animations => backend.animations().to_variant(),
             Self::AnimationSpeedMs => backend.animation_speed_ms().as_u64().to_variant(),
             Self::AnimationEasing => backend.animation_easing().to_string().to_variant(),
+            Self::SupportedProperties => backend
+                .capabilities()
+                .supported_properties()
+                .map(|name| name.as_str().to_string())
+                .collect::<Vec<_>>()
+                .to_variant(),
         }
     }
 
@@ -188,7 +200,7 @@ impl SurfaceProperty {
         match self {
             // Read-only report property - gio reports the failed set as
             // a read-only property to the caller.
-            Self::ClickThroughRegion => false,
+            Self::ClickThroughRegion | Self::SupportedProperties => false,
             Self::BackgroundOpacity => value.get::<Alpha>().is_some_and(|alpha| {
                 backend.set_background_opacity(alpha);
                 true

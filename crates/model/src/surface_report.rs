@@ -19,6 +19,10 @@ pub struct SurfaceReport {
     /// `ClickThroughRegion` - the surface-coordinate rectangles still
     /// taking input while `ClickThrough` is on.
     pub click_through_region: Option<SurfaceRegion>,
+
+    /// `SupportedProperties` - the `io.smearor.Surface1` properties
+    /// the backend declares; empty until reported.
+    pub supported_properties: Vec<String>,
 }
 
 impl SurfaceReport {
@@ -28,6 +32,7 @@ impl SurfaceReport {
     pub fn apply(&mut self, property: SurfaceProperty) {
         match property {
             SurfaceProperty::ClickThroughRegion(region) => self.click_through_region = Some(region),
+            SurfaceProperty::SupportedProperties(names) => self.supported_properties = names.into_vec(),
             SurfaceProperty::BackgroundOpacity(_)
             | SurfaceProperty::BackgroundColor(_)
             | SurfaceProperty::ClickThrough(_)

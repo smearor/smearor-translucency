@@ -1,5 +1,6 @@
 use crate::AnimationEasing;
 use crate::InvalidSurfaceProperty;
+use crate::SupportedProperties;
 use crate::SurfaceRegion;
 use crate::property;
 use serde::Deserialize;
@@ -51,6 +52,9 @@ pub enum SurfaceProperty {
     AnimationSpeedMs(Milliseconds),
     /// `AnimationEasing` (s) - the transition timing curve.
     AnimationEasing(AnimationEasing),
+    /// `SupportedProperties` (as) - the property names the backend
+    /// declares. Read-only meta-information.
+    SupportedProperties(SupportedProperties),
 }
 
 impl DBusProperty for SurfaceProperty {
@@ -63,6 +67,7 @@ impl DBusProperty for SurfaceProperty {
             Self::BackgroundColor(_) => property::BACKGROUND_COLOR,
             Self::ClickThrough(_) => property::CLICK_THROUGH,
             Self::ClickThroughRegion(_) => property::CLICK_THROUGH_REGION,
+            Self::SupportedProperties(_) => property::SUPPORTED_PROPERTIES,
             Self::ChildBackgroundOpacity(_) => property::CHILD_BACKGROUND_OPACITY,
             Self::ChildBackgroundColor(_) => property::CHILD_BACKGROUND_COLOR,
             Self::Animations(_) => property::ANIMATIONS,
@@ -106,6 +111,7 @@ impl DBusProperty for SurfaceProperty {
             property::ANIMATION_EASING => AnimationEasing::from_str(value)
                 .map(Self::AnimationEasing)
                 .map_err(|_| invalid(property::ANIMATION_EASING)),
+            property::SUPPORTED_PROPERTIES => Ok(Self::SupportedProperties(value.parse().unwrap_or_default())),
             _ => Err(InvalidSurfaceProperty::UnknownName(property_name.as_str().to_string())),
         }
     }
@@ -125,6 +131,7 @@ impl Display for SurfaceProperty {
             Self::ClickThroughRegion(region) => region.fmt(f),
             Self::AnimationSpeedMs(milliseconds) => milliseconds.fmt(f),
             Self::AnimationEasing(easing) => easing.fmt(f),
+            Self::SupportedProperties(names) => names.fmt(f),
         }
     }
 }
@@ -148,6 +155,7 @@ impl DBusVariantProperty for SurfaceProperty {
             property::ANIMATIONS => Self::Animations(value.flag()?),
             property::ANIMATION_SPEED_MS => Self::AnimationSpeedMs(Milliseconds::try_from(value).ok()?),
             property::ANIMATION_EASING => Self::AnimationEasing(value.parsed()?),
+            property::SUPPORTED_PROPERTIES => Self::SupportedProperties(SupportedProperties::try_from(value).ok()?),
             _ => return None,
         })
     }
@@ -159,7 +167,7 @@ impl SurfaceProperty {
     /// writers (process manager forwarding) rather than rejected by
     /// each consumer.
     pub fn is_writable(&self) -> bool {
-        !matches!(self, Self::ClickThroughRegion(_))
+        !matches!(self, Self::ClickThroughRegion(_) | Self::SupportedProperties(_))
     }
 }
 
