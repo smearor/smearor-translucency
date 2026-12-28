@@ -1,5 +1,5 @@
 use crate::property::SurfaceProperty;
-use smearor_translucency::SmearorTranslucency;
+use smearor_translucency::SurfaceBackend;
 use std::env;
 use tracing::warn;
 
@@ -51,10 +51,11 @@ impl EnvironmentOverrides {
         self.values.is_empty()
     }
 
-    /// Applies every collected value to `widget` through the property's
+    /// Applies every collected value to `backend` through the property's
     /// setter - the same path a D-Bus `Properties.Set` takes. Unparsable
-    /// values are dropped with a warning.
-    pub fn apply(&self, widget: &SmearorTranslucency) {
+    /// values are dropped with a warning; undeclared properties skip
+    /// the backend silently (`capabilities` gate inside `set`).
+    pub fn apply(&self, backend: &dyn SurfaceBackend) {
         for (property, raw) in &self.values {
             let Some(variant) = property.parse_env(raw) else {
                 warn!(
@@ -65,7 +66,7 @@ impl EnvironmentOverrides {
                 );
                 continue;
             };
-            property.set(widget, &variant);
+            property.set(backend, &variant);
         }
     }
 }

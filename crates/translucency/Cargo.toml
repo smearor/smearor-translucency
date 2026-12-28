@@ -19,6 +19,7 @@ gtk4.workspace = true
 smearor-commons-animation = { workspace = true, features = ["color", "gtk4"] }
 smearor-commons-contract = { workspace = true, features = ["glib"] }
 smearor-commons-color.workspace = true
+smearor-commons-timing.workspace = true
 smearor-translucency-model.workspace = true
 
 [dev-dependencies]

@@ -24,6 +24,7 @@ smearor-commons-animation = { git = "https://github.com/smearor/smearor-commons.
 smearor-commons-contract = { git = "https://github.com/smearor/smearor-commons.git" }
 smearor-commons-daemon = { git = "https://github.com/smearor/smearor-commons.git" }
 smearor-commons-color = { git = "https://github.com/smearor/smearor-commons.git", features = ["gtk4"] }
+smearor-commons-timing = { git = "https://github.com/smearor/smearor-commons.git" }
 smearor-translucency = { path = "crates/translucency" }
 smearor-translucency-model = { path = "crates/model", features = ["glib"] }
 thiserror = "2"

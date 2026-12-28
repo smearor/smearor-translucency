@@ -3,14 +3,13 @@ use crate::unknown_method::UnknownMethod;
 use glib::Variant;
 use gtk4::gio::DBusMethodInvocation;
 use smearor_commons_contract::well_known::ERROR_INVALID_ARGS;
-use smearor_translucency::SmearorTranslucency;
+use smearor_translucency::SurfaceBackend;
 use std::str::FromStr;
 
 /// A method declared by `io.smearor.Surface1` (see
 /// `io.smearor.Surface1.xml`). Every property `X` of the interface is
-/// reachable through a `SetX`/`GetX` method pair - writes to the
-/// `*Opacity`/`*Color` properties go through the widget's animated
-/// setters.
+/// reachable through a `SetX`/`GetX` method pair - read-only
+/// properties like `ClickThroughRegion` only declare `Get`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum SurfaceMethod {
     /// `SetX(v value)` - applies `value` to property `X`, e.g.
@@ -22,13 +21,13 @@ pub(crate) enum SurfaceMethod {
 }
 
 impl SurfaceMethod {
-    /// Dispatches the call against `widget` and replies on `invocation`.
+    /// Dispatches the call against `backend` and replies on `invocation`.
     /// Parameter mismatches are answered with
     /// `org.freedesktop.DBus.Error.InvalidArgs`.
-    pub(crate) fn dispatch(&self, widget: &SmearorTranslucency, parameters: &Variant, invocation: DBusMethodInvocation) {
+    pub(crate) fn dispatch(&self, backend: &dyn SurfaceBackend, parameters: &Variant, invocation: DBusMethodInvocation) {
         match self {
             Self::Set(property) => {
-                let valid = parameters.n_children() == 1 && property.set(widget, &parameters.child_value(0));
+                let valid = property.is_writable() && parameters.n_children() == 1 && property.set(backend, &parameters.child_value(0));
                 if valid {
                     invocation.return_value(None);
                 } else {
@@ -36,7 +35,7 @@ impl SurfaceMethod {
                 }
             }
             Self::Get(property) => {
-                let result = Variant::tuple_from_iter([property.variant(widget)]);
+                let result = Variant::tuple_from_iter([property.variant(backend)]);
                 invocation.return_value(Some(&result));
             }
         }

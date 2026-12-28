@@ -19,6 +19,7 @@ gtk4.workspace = true
 smearor-commons-contract = { workspace = true, features = ["glib"] }
 smearor-commons-daemon = { workspace = true, features = ["glib"] }
 smearor-commons-color = { workspace = true, features = ["glib"] }
+smearor-commons-timing.workspace = true
 smearor-translucency-model.workspace = true
 smearor-translucency.workspace = true
 tracing.workspace = true

@@ -3,14 +3,14 @@ use crate::names::OBJECT_PATH;
 use crate::unknown_property::UnknownProperty;
 use glib::Variant;
 use glib::prelude::*;
-use gtk4::gdk::RGBA;
 use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
+use smearor_commons_contract::ContractCapabilities;
 use smearor_commons_contract::DBusPropertyName;
 use smearor_commons_contract::PspecName;
 use smearor_commons_daemon::glib_forward::Contract;
-use smearor_commons_daemon::glib_forward::GlibContract;
-use smearor_translucency::SmearorTranslucency;
+use smearor_commons_timing::Milliseconds;
+use smearor_translucency::SurfaceBackend;
 use smearor_translucency::property_name;
 use smearor_translucency_model::AnimationEasing;
 use smearor_translucency_model::env;
@@ -18,9 +18,11 @@ use smearor_translucency_model::property;
 use std::str::FromStr;
 
 /// A property declared by `io.smearor.Surface1` (see
-/// `io.smearor.Surface1.xml`). Every variant mirrors a GObject property on
-/// `SmearorTranslucency`; the `*Opacity`/`*Color` properties write through
-/// the widget's `set_*_with_animation` setters.
+/// `io.smearor.Surface1.xml`). Reads and writes dispatch onto a
+/// [`SurfaceBackend`] - a `SmearorTranslucency` or an app-side
+/// implementation; the backend's
+/// [`SurfaceCapabilities`](smearor_translucency_model::SurfaceCapabilities)
+/// gate which properties get declared.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum SurfaceProperty {
     /// `BackgroundOpacity` (d, readwrite) - alpha of the dedicated
@@ -150,90 +152,103 @@ impl SurfaceProperty {
         })
     }
 
-    /// Current value as a D-Bus variant, read from `widget`.
-    pub(crate) fn variant(&self, widget: &SmearorTranslucency) -> Variant {
+    /// Current value as a D-Bus variant, read live from `backend` -
+    /// the shared dispatch for `Get`, `GetAll` and `PropertiesChanged`
+    /// (as [`BackendSource`](crate::backend_source::BackendSource)'s
+    /// `ContractSource` impl).
+    pub(crate) fn variant(&self, backend: &dyn SurfaceBackend) -> Variant {
         match self {
-            Self::BackgroundOpacity => widget.background_opacity().to_variant(),
-            Self::BackgroundColor => wire_color(widget.background_color()).to_variant(),
-            Self::ClickThrough => widget.click_through().to_variant(),
-            Self::ClickThroughRegion => widget.click_through_region(),
-            Self::ChildBackgroundOpacity => widget.child_background_opacity().to_variant(),
-            Self::ChildBackgroundColor => wire_color(widget.child_background_color()).to_variant(),
-            Self::Animations => widget.animations_enabled().to_variant(),
-            Self::AnimationSpeedMs => widget.animation_speed_ms().to_variant(),
-            Self::AnimationEasing => widget.animation_easing().to_string().to_variant(),
+            Self::BackgroundOpacity => backend.background_opacity().as_f64().to_variant(),
+            Self::BackgroundColor => wire_color(backend.background_color()).to_variant(),
+            Self::ClickThrough => backend.click_through().to_variant(),
+            Self::ClickThroughRegion => backend
+                .click_through_region()
+                .rects()
+                .iter()
+                .map(|rect| (rect.min.x, rect.min.y, rect.size.x, rect.size.y))
+                .collect::<Vec<(i32, i32, i32, i32)>>()
+                .to_variant(),
+            Self::ChildBackgroundOpacity => backend.child_background_opacity().as_f64().to_variant(),
+            Self::ChildBackgroundColor => wire_color(backend.child_background_color()).to_variant(),
+            Self::Animations => backend.animations().to_variant(),
+            Self::AnimationSpeedMs => backend.animation_speed_ms().as_u64().to_variant(),
+            Self::AnimationEasing => backend.animation_easing().to_string().to_variant(),
         }
     }
 
-    /// Applies a `org.freedesktop.DBus.Properties.Set` call to `widget`;
-    /// `false` when the variant does not match the declared type or carries
-    /// an unparsable enum/color value (gio reports `InvalidArgs` to the
-    /// caller).
-    pub(crate) fn set(&self, widget: &SmearorTranslucency, value: &Variant) -> bool {
+    /// Applies a `org.freedesktop.DBus.Properties.Set` call to
+    /// `backend`; `false` when the property is read-only
+    /// (`ClickThroughRegion`), the backend does not declare it, or the
+    /// variant does not match the declared type (gio reports
+    /// `InvalidArgs` to the caller).
+    pub(crate) fn set(&self, backend: &dyn SurfaceBackend, value: &Variant) -> bool {
+        if !backend.capabilities().supports_property(self.dbus_name()) {
+            return false;
+        }
         match self {
             // Read-only report property - gio reports the failed set as
             // a read-only property to the caller.
             Self::ClickThroughRegion => false,
             Self::BackgroundOpacity => value.get::<Alpha>().is_some_and(|alpha| {
-                widget.set_background_opacity_with_animation(alpha);
+                backend.set_background_opacity(alpha);
                 true
             }),
             Self::BackgroundColor => value.get::<String>().is_some_and(|v| match parse_wire_color(&v) {
                 Some(color) => {
-                    widget.set_background_color_with_animation(color);
+                    backend.set_background_color(color);
                     true
                 }
                 None => false,
             }),
             Self::ClickThrough => value.get::<bool>().is_some_and(|v| {
-                widget.set_click_through(v);
+                backend.set_click_through(v);
                 true
             }),
             Self::ChildBackgroundOpacity => value.get::<Alpha>().is_some_and(|alpha| {
-                widget.set_child_background_opacity_with_animation(alpha);
+                backend.set_child_background_opacity(alpha);
                 true
             }),
             Self::ChildBackgroundColor => value.get::<String>().is_some_and(|v| match parse_wire_color(&v) {
                 Some(color) => {
-                    widget.set_child_background_color_with_animation(color);
+                    backend.set_child_background_color(color);
                     true
                 }
                 None => false,
             }),
             Self::Animations => value.get::<bool>().is_some_and(|v| {
-                widget.set_animations_enabled(v);
+                backend.set_animations(v);
                 true
             }),
             Self::AnimationSpeedMs => value.get::<u64>().is_some_and(|v| {
-                widget.set_animation_speed_ms(v);
+                backend.set_animation_speed_ms(Milliseconds::new(v));
                 true
             }),
             Self::AnimationEasing => value.get::<String>().is_some_and(|v| {
                 let Ok(easing) = v.parse::<AnimationEasing>() else {
                     return false;
                 };
-                widget.set_animation_easing(easing);
+                backend.set_animation_easing(easing);
                 true
             }),
         }
     }
 }
 
-/// Parses the wire color form into the widget's `Option<RGBA>`: `""`
-/// unsets (theme default), otherwise a CSS color string - hex,
+/// Parses the wire color form into `Option<Color>`: `""` unsets
+/// (theme default), otherwise a CSS color string - hex,
 /// `rgb()`/`rgba()`, `hsl()`/`hsla()` or a named color. `None` for
 /// unparsable input.
-fn parse_wire_color(raw: &str) -> Option<Option<RGBA>> {
+fn parse_wire_color(raw: &str) -> Option<Option<Color<f64>>> {
     if raw.is_empty() {
         return Some(None);
     }
-    Color::<f64>::from_str(raw).ok().map(|color| Some(RGBA::from(color)))
+    Color::<f64>::from_str(raw).ok().map(Some)
 }
 
 /// The wire color form of `color`: hex string for `Some`, `""` for
 /// `None`.
-fn wire_color(color: Option<RGBA>) -> String {
-    color.map(|color| Color::<f64>::from(color).to_string()).unwrap_or_default()
+fn wire_color(color: Option<Color<f64>>) -> String {
+    color.map(|color| color.to_string()).unwrap_or_default()
 }
 
 /// `true`/`false`, `1`/`0` or `on`/`off`, case-insensitive.
@@ -256,12 +271,6 @@ impl Contract for SurfaceProperty {
 
     fn pspec_name(&self) -> PspecName<'static> {
         self.pspec_name()
-    }
-}
-
-impl GlibContract<SmearorTranslucency> for SurfaceProperty {
-    fn variant(&self, source: &SmearorTranslucency) -> Variant {
-        self.variant(source)
     }
 }
 
