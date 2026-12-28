@@ -53,5 +53,5 @@ let widget = SmearorTranslucency::new()
     .with_child_background_opacity(0.5)
     .with_animations_enabled(true)
     .with_animation_speed(600)
-    .with_animation_easing(smearor_translucency::AnimationEasing::EaseOutCubic);
+    .with_animation_easing(smearor_translucency_model::AnimationEasing::EaseOutCubic);
 ```

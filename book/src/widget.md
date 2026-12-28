@@ -14,6 +14,8 @@ it whose opacity and tint are configurable independently of the content.
 | `background-opacity`      | `f64` (`0.0`-`1.0`)| `1.0`      | Alpha of the background layer; `0` hides it entirely.                             |
 | `background-color`        | `Option<RGBA>`     | `None`     | Tint replacing the theme `@window_bg_color`.                                      |
 | `click-through`           | `bool`             | `false`    | Empty input region - all input falls through.                                     |
+| `input-region-managed`    | `bool`             | `true`     | `false` delegates the click-through input region to the installed backend.        |
+| `click-through-region`    | `a(iiii)`, read-only | empty    | The last input region a backend reported, as `(x, y, w, h)` surface rects.        |
 | `child-background-opacity`| `f64` (`0.0`-`1.0`)| `1.0`      | Alpha applied to a shared descendant background; `1.0` disables the rule.         |
 | `child-background-color`  | `Option<RGBA>`     | `None`     | Explicit descendant background color instead of the theme color.                  |
 | `animations-enabled`      | `bool`             | `false`    | Whether `set_*_with_animation` animates.                                          |
@@ -22,6 +24,9 @@ it whose opacity and tint are configurable independently of the content.
 
 All properties are GObject properties and emit `notify` - the D-Bus
 service forwards them as debounced `PropertiesChanged`.
+`input-region-managed` is adapter wiring, not part of the
+`io.smearor.Surface1` contract; `click-through-region` is read-only
+live state reported through `set_click_through_region`.
 
 ## How it renders
 
@@ -49,3 +54,12 @@ limits the effect, which is what the child-background rule addresses.
 Combined with a transparent backdrop this produces a heads-up-display
 window. Caution: the window becomes unclickable - toggle it back from a
 D-Bus client or the application itself.
+
+With `input-region-managed` at `false` the widget stops writing the
+region itself and asks the installed `SurfaceBackend`'s
+`apply_input_region` instead - a board backend narrows the region to
+its cards and chrome rather than toggling between empty and full. The
+backend then reports the effective footprint through
+`set_click_through_region`, keeping `click-through-region` (and
+`surface_region`) a live mirror for D-Bus consumers. See
+[Surface Backends](backends.md).

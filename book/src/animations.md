@@ -42,12 +42,15 @@ start for a fade from `None`).
   deliberately absent - extrapolated alpha clamps at `0`/`1` and reads
   as a flicker, not a settle.
 
-`AnimationEasing` implements `Display`/`FromStr` for its wire names
-(`"ease-in-out"` etc.) - the same names the D-Bus interface and the
-`IO_SMEAROR_SURFACE_ANIMATION_EASING` variable take.
+`AnimationEasing` lives in `smearor-translucency-model`, so headless
+contract peers share it. It implements `Display`/`FromStr` for its
+wire names (`"ease-in-out"` etc.) - the same names the D-Bus interface
+and the `IO_SMEAROR_SURFACE_ANIMATION_EASING` variable take; `ALL`
+lists every declared curve.
 
 ```rust,no_run
-# use smearor_translucency::{AnimationEasing, SmearorTranslucency};
+# use smearor_translucency::SmearorTranslucency;
+# use smearor_translucency_model::AnimationEasing;
 let widget = SmearorTranslucency::new()
     .with_animations_enabled(true)
     .with_animation_speed(600)

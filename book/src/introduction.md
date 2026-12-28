@@ -20,7 +20,7 @@ translucent window:
 Property changes can **fade** - opacity and color transitions animate
 on the frame clock with a configurable duration and easing curve.
 
-The crate pair ships two more integrations on top of the widget:
+The workspace ships two integrations on top of the widget:
 
 - **`smearor-translucency-dbus`** serves `io.smearor.Surface1` at
   `/io/smearor/Surface` so external tools control the window at
@@ -33,9 +33,16 @@ The crate pair ships two more integrations on top of the widget:
 
 ```
 crates/
-├── translucency/   # the widget: properties, painting, CSS, animations
+├── model/          # the io.smearor.Surface1 wire vocabulary: names,
+│                   # SurfaceConfig/SurfaceReport, shared enums
+├── translucency/   # the widget: properties, painting, CSS, animations,
+│                   # the SurfaceBackend trait
 └── dbus/           # io.smearor.Surface1 service + env overrides
 ```
 
 The widget crate has no D-Bus dependency; consumers that need remote
 control add the `smearor-translucency-dbus` sibling crate.
+`smearor-translucency-model` is `std`-only at its default feature set,
+so headless producers - the process manager, launchers, tooling - share
+the contract vocabulary without pulling GUI stacks. See
+[The Contract Model](model.md).

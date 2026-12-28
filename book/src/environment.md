@@ -1,7 +1,7 @@
 # Environment Variables
 
 The process manager injects spawn-time configuration through
-`IO_SMEAROR_SURFACE_*` environment variables - one per
+`IO_SMEAROR_SURFACE_*` environment variables - one per writable
 `io.smearor.Surface1` property, named after the D-Bus property below the
 `IO_SMEAROR_SURFACE` prefix (`smearor_translucency_dbus::ENV_PREFIX`).
 
@@ -13,10 +13,19 @@ EnvironmentOverrides::from_env().apply(&widget);
 ```
 
 Each value goes through the same parsing and setter path a D-Bus
-`Properties.Set` call takes; unparsable values are skipped with a
-warning. The animatable properties apply before `Animations`, so
-spawn-time values land immediately even when animations get enabled in
-the same environment.
+`Properties.Set` call takes, against any `SurfaceBackend` - the widget
+or an app-side implementation. Unparsable values are skipped with a
+warning, and properties the backend does not declare are skipped
+silently (the `capabilities` gate inside `set`). The animatable
+properties apply before `Animations`, so spawn-time values land
+immediately even when animations get enabled in the same environment.
+
+One variable per *writable* property - the read-only report properties
+`ClickThroughRegion` and `SupportedProperties` carry live state and
+have no variable. The names themselves are shared constants in
+`smearor_translucency_model::env`, so producers and the consumer cannot
+drift apart; a typed desired state renders them through
+`SurfaceConfig::env_pairs` - see [The Contract Model](model.md).
 
 | Variable                                      | Format                                                        |
 |-----------------------------------------------|---------------------------------------------------------------|
