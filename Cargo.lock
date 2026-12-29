@@ -1511,6 +1511,7 @@ dependencies = [
  "smearor-commons-dbus",
  "smearor-commons-geometry",
  "smearor-commons-timing",
+ "smearor-translucency-model",
  "thiserror",
  "zbus",
 ]

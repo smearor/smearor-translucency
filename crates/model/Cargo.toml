@@ -35,6 +35,9 @@ smearor-commons-dbus = { git = "https://github.com/smearor/smearor-commons.git",
 
 [dev-dependencies]
 serde_json.workspace = true
+# Test builds compile the crate with `zbus` so the `TryFrom` decode
+# impls are exercised locally (no workspace member enables the feature).
+smearor-translucency-model = { path = ".", features = ["zbus"] }
 
 [lints]
 workspace = true

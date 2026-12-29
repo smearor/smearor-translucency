@@ -88,11 +88,25 @@ mod tests {
         assert!(!SurfaceCapabilities::empty().supports_property(crate::property::ANIMATIONS));
     }
 
+    /// `ALL` lists every contract property plus the always-declared
+    /// meta-property - the full `SurfaceProperty::ALL` vocabulary.
     #[test]
     fn all_lists_every_declared_property() {
         let names = SurfaceCapabilities::ALL.supported_properties().collect::<Vec<_>>();
-        assert_eq!(names.len(), 10);
-        assert!(names.contains(&crate::property::CLICK_THROUGH_REGION));
-        assert!(names.contains(&crate::property::SUPPORTED_PROPERTIES));
+        assert_eq!(
+            names,
+            vec![
+                crate::property::BACKGROUND_OPACITY,
+                crate::property::BACKGROUND_COLOR,
+                crate::property::CLICK_THROUGH,
+                crate::property::CLICK_THROUGH_REGION,
+                crate::property::CHILD_BACKGROUND_OPACITY,
+                crate::property::CHILD_BACKGROUND_COLOR,
+                crate::property::ANIMATIONS,
+                crate::property::ANIMATION_SPEED_MS,
+                crate::property::ANIMATION_EASING,
+                crate::property::SUPPORTED_PROPERTIES,
+            ]
+        );
     }
 }

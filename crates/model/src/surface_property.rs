@@ -242,4 +242,14 @@ mod tests {
             })
         );
     }
+
+    /// The `a(iiii)` wire form decodes into a `SurfaceRegion`.
+    #[cfg(feature = "zbus")]
+    #[test]
+    fn click_through_region_decodes_the_a_iiii_wire_form() {
+        let variant = zbus::Variant::from(vec![(1_i32, 2_i32, 3_i32, 4_i32), (5_i32, 6_i32, 7_i32, 8_i32)]);
+        let owned = zbus::OwnedVariant::try_from(variant).expect("owned variant");
+        let region = SurfaceRegion::try_from(&owned).expect("a(iiii) decodes");
+        assert_eq!(region, SurfaceRegion::from(vec![Rectangle::from_xywh(1, 2, 3, 4), Rectangle::from_xywh(5, 6, 7, 8)]));
+    }
 }

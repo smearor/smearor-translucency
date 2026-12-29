@@ -134,3 +134,222 @@ impl Drop for SurfaceService {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::backend_source::BackendSource;
+    use crate::names::INTERFACE_NAME;
+    use crate::names::INTERFACE_XML;
+    use crate::names::OBJECT_PATH;
+    use crate::property::SurfaceProperty;
+    use glib::MainContext;
+    use glib::Variant;
+    use glib::prelude::*;
+    use gtk4::gio;
+    use gtk4::gio::DBusNodeInfo;
+    use smearor_commons_contract::ContractCapabilities;
+    use smearor_commons_contract::PspecName;
+    use smearor_commons_contract::well_known::PROPERTIES_INTERFACE;
+    use smearor_commons_contract::well_known::SIGNAL_PROPERTIES_CHANGED;
+    use smearor_commons_daemon::glib_forward::ContractSource;
+    use smearor_commons_daemon::glib_forward::SignalForwarding;
+    use smearor_translucency::SurfaceBackend;
+    use smearor_translucency::property_name;
+    use smearor_translucency::translucency::surface_backend::WatchCallback;
+    use smearor_translucency_model::SurfaceCapabilities;
+    use smearor_translucency_model::SurfaceRegion;
+    use std::borrow::Cow;
+    use std::cell::Cell;
+    use std::cell::RefCell;
+    use std::collections::HashMap;
+    use std::rc::Rc;
+    use std::time::Duration;
+    use std::time::Instant;
+
+    /// A minimal `SurfaceBackend`: `ClickThrough` in a cell plus a
+    /// `ClickThroughRegion` report, `caps = CLICK_THROUGH |
+    /// CLICK_THROUGH_REGION`, and a captured `watch` callback the test
+    /// fires manually.
+    struct MockBackend {
+        /// Current `ClickThrough` value - `click_through`/
+        /// `set_click_through` round-trips it.
+        click_through: Cell<bool>,
+        /// The live input region `click_through_region` reports.
+        region: RefCell<SurfaceRegion>,
+        /// The callback `watch` was armed with, if any.
+        watch_cb: RefCell<Option<WatchCallback>>,
+    }
+
+    impl std::fmt::Debug for MockBackend {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.debug_struct("MockBackend").field("click_through", &self.click_through).finish()
+        }
+    }
+
+    impl Default for MockBackend {
+        fn default() -> Self {
+            Self {
+                click_through: Cell::new(false),
+                region: RefCell::new(SurfaceRegion::default()),
+                watch_cb: RefCell::new(None),
+            }
+        }
+    }
+
+    impl MockBackend {
+        /// Runs the captured `watch` callback as `notify(name)` would.
+        fn fire(&self, name: PspecName<'static>) {
+            if let Some(callback) = self.watch_cb.borrow().as_ref() {
+                callback(name);
+            }
+        }
+    }
+
+    impl SurfaceBackend for MockBackend {
+        fn click_through(&self) -> bool {
+            self.click_through.get()
+        }
+
+        fn set_click_through(&self, click_through: bool) {
+            self.click_through.set(click_through);
+        }
+
+        fn click_through_region(&self) -> SurfaceRegion {
+            self.region.borrow().clone()
+        }
+
+        fn capabilities(&self) -> SurfaceCapabilities {
+            SurfaceCapabilities::CLICK_THROUGH.union(SurfaceCapabilities::CLICK_THROUGH_REGION)
+        }
+
+        fn watch(&self, callback: WatchCallback) -> Option<Box<dyn FnOnce()>> {
+            *self.watch_cb.borrow_mut() = Some(callback);
+            None
+        }
+    }
+
+    /// `capabilities()` cuts the canonical XML to the declared
+    /// members: `ClickThrough`/`ClickThroughRegion` plus the
+    /// always-declared `SupportedProperties`.
+    #[test]
+    fn minimal_backend_filters_interface_xml() {
+        let backend = MockBackend::default();
+        let xml = backend.capabilities().interface_xml(INTERFACE_XML);
+        let node = DBusNodeInfo::for_xml(&xml).expect("filtered XML must parse");
+        let interface = node.lookup_interface(INTERFACE_NAME).expect("io.smearor.Surface1 must exist");
+        assert!(interface.lookup_property("ClickThrough").is_some());
+        assert!(interface.lookup_method("SetClickThrough").is_some());
+        assert!(interface.lookup_method("GetClickThrough").is_some());
+        assert!(interface.lookup_property("ClickThroughRegion").is_some());
+        assert!(interface.lookup_method("GetClickThroughRegion").is_some());
+        // Read-only report property: no setter.
+        assert!(interface.lookup_method("SetClickThroughRegion").is_none());
+        for property in SurfaceProperty::ALL {
+            if matches!(
+                property,
+                SurfaceProperty::ClickThrough | SurfaceProperty::ClickThroughRegion | SurfaceProperty::SupportedProperties
+            ) {
+                continue;
+            }
+            let name = property.dbus_name();
+            assert!(interface.lookup_property(name.as_str()).is_none(), "{name} should be filtered");
+            assert!(interface.lookup_method(&format!("Set{name}")).is_none());
+            assert!(interface.lookup_method(&format!("Get{name}")).is_none());
+        }
+        // `SupportedProperties` is always declared - read-only meta-info.
+        assert!(interface.lookup_property("SupportedProperties").is_some());
+        assert!(interface.lookup_method("GetSupportedProperties").is_some());
+        assert!(interface.lookup_method("SetSupportedProperties").is_none());
+    }
+
+    /// `set` rejects writes the backend's capabilities do not declare
+    /// and read-only reports - the `false` `dispatch` answers with
+    /// `InvalidArgs`/`PropertyReadOnly` - and applies declared ones
+    /// through the trait.
+    #[test]
+    fn unsupported_and_readonly_property_set_is_rejected() {
+        let backend = MockBackend::default();
+        assert!(!SurfaceProperty::BackgroundOpacity.set(&backend, &0.5_f64.to_variant()));
+        assert!(!SurfaceProperty::Animations.set(&backend, &true.to_variant()));
+        assert!(!SurfaceProperty::ClickThroughRegion.set(&backend, &Vec::<(i32, i32, i32, i32)>::new().to_variant()));
+        assert!(!SurfaceProperty::SupportedProperties.set(&backend, &vec!["ClickThrough".to_string()].to_variant()));
+        assert!(SurfaceProperty::ClickThrough.set(&backend, &true.to_variant()));
+        assert!(backend.click_through());
+        // And `variant` reads the same state back.
+        assert_eq!(SurfaceProperty::ClickThrough.variant(&backend).get::<bool>(), Some(true));
+    }
+
+    /// `caps = ALL` short-circuits to the canonical XML verbatim -
+    /// `Cow::Borrowed`, byte-identical to introspection.
+    #[test]
+    fn all_capabilities_return_the_canonical_xml() {
+        let Cow::Borrowed(xml) = SurfaceCapabilities::ALL.interface_xml(INTERFACE_XML) else {
+            panic!("ALL should not allocate a filtered XML");
+        };
+        assert_eq!(xml, INTERFACE_XML);
+    }
+
+    /// `GetAll`/`Get` on `SupportedProperties` answers exactly the
+    /// names the backend declares - the `as` the sidebar's
+    /// property-gating reads.
+    #[test]
+    fn supported_properties_reports_the_declared_names() {
+        let backend = MockBackend::default();
+        let variant = SurfaceProperty::SupportedProperties.variant(&backend);
+        assert_eq!(
+            variant.get::<Vec<String>>(),
+            Some(vec!["ClickThrough".to_string(), "ClickThroughRegion".to_string(), "SupportedProperties".to_string()])
+        );
+    }
+
+    /// `watch_fn` arms the backend's `watch`; its `PspecName` callback
+    /// maps through `from_pspec_name` into a debounced
+    /// `PropertiesChanged` carrying the live backend value. Uses the
+    /// session bus when one is available, and skips otherwise.
+    #[test]
+    fn backend_watch_emits_properties_changed() {
+        let Ok(connection) = gio::bus_get_sync(gio::BusType::Session, None::<&gio::Cancellable>) else {
+            return;
+        };
+        let mock = Rc::new(MockBackend::default());
+        let backend: Rc<dyn SurfaceBackend> = mock.clone();
+        mock.set_click_through(true);
+
+        let mut forwarding = SignalForwarding::new(&connection, BackendSource::new(&backend));
+        forwarding.watch_fn(|notify| backend.watch(notify), |_| true);
+
+        let seen = Rc::new(Cell::new(false));
+        let check = seen.clone();
+        let _subscription = connection.subscribe_to_signal(
+            None::<&str>,
+            Some(PROPERTIES_INTERFACE),
+            Some(SIGNAL_PROPERTIES_CHANGED),
+            Some(OBJECT_PATH),
+            None,
+            gio::DBusSignalFlags::NONE,
+            move |signal| {
+                let Some((_interface, changed, _invalidated)) = signal.parameters.get::<(String, HashMap<String, Variant>, Vec<String>)>() else {
+                    return;
+                };
+                check.set(changed.contains_key("ClickThrough"));
+            },
+        );
+
+        mock.fire(property_name::CLICK_THROUGH);
+
+        // The 200 ms settle window plus the bus round-trip: poll the
+        // default main context until the signal lands.
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while Instant::now() < deadline && !seen.get() {
+            MainContext::default().iteration(false);
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert!(seen.get(), "PropertiesChanged with ClickThrough was not emitted");
+        assert_eq!(
+            BackendSource::new(&backend)
+                .variant_of(&SurfaceProperty::ClickThrough)
+                .and_then(|v| v.get::<bool>()),
+            Some(true)
+        );
+    }
+}
