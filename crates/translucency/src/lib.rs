@@ -27,6 +27,7 @@
 
 pub mod translucency;
 
+pub use translucency::opacity_surface_backend::OpacitySurfaceBackend;
 pub use translucency::property_name;
 pub use translucency::surface_backend::SurfaceBackend;
 pub use translucency::translucency::SmearorTranslucency;
