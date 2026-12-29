@@ -109,3 +109,33 @@ path a D-Bus `Set` always took. `SurfaceService::register` and
 `register_for_application` are convenience wrappers over this impl; the
 generic entry point is `SurfaceService::register_backend` - see
 [D-Bus Control](dbus.md).
+
+## OpacitySurfaceBackend - a ready-made cell backend
+
+`OpacitySurfaceBackend` is a `SurfaceBackend` over a shared
+`Rc<Cell<Alpha>>` for engine-driven apps whose backdrop alpha lives
+outside the widget - no `SmearorTranslucency` in the tree at all.
+`BackgroundOpacity` maps onto the cell, so a contract write is
+indistinguishable from the app's own slider pick: cell write, repaint,
+persist.
+
+- **`capabilities() = BACKGROUND_OPACITY`** - `ClickThrough` needs region
+  machinery the backend does not own, and the child/color/animation
+  properties have no cell counterpart; the filtered XML drops them.
+- **`poll()`** - the cell has no change signal, so the app's frame tick
+  calls `poll` once per frame and the armed `watch` fires on a moved
+  alpha. Contract writes and in-app picks surface through the same diff;
+  echoed writes leave the cell untouched, so nothing fires and the
+  report/forward loop stays closed.
+
+```rust
+let backend = Rc::new(OpacitySurfaceBackend::new(opacity_cell, needs_frame, persist));
+SurfaceEnvironmentOverrides::from_env().apply(&*backend);
+let service = SurfaceService::register_backend(connection, backend.clone());
+```
+
+The diff seeds from the live cell at construction - an unusual launch
+value is not a change worth a `PropertiesChanged`. Keep the `Rc` alive
+for the session and call `backend.poll()` from the same loop that repaints;
+parcman and air-hockey use it for their `background_opacity` backdrop
+cells.
