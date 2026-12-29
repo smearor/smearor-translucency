@@ -62,17 +62,6 @@ impl OpacitySurfaceBackend {
             last,
         }
     }
-
-    /// Diffs the cell once per frame tick and fires the armed
-    /// callback when the alpha moved.
-    pub fn poll(&self) {
-        let opacity = self.opacity.get();
-        if opacity != self.last.replace(opacity)
-            && let Some(callback) = self.watch.borrow().as_ref()
-        {
-            callback(property_name::BACKGROUND_OPACITY);
-        }
-    }
 }
 
 impl SurfaceBackend for OpacitySurfaceBackend {
@@ -102,5 +91,16 @@ impl SurfaceBackend for OpacitySurfaceBackend {
         let cell = self.watch.clone();
         *cell.borrow_mut() = Some(callback);
         Some(Box::new(move || *cell.borrow_mut() = None))
+    }
+
+    /// Diffs the cell once per frame tick and fires the armed
+    /// callback when the alpha moved.
+    fn poll(&self) {
+        let opacity = self.opacity.get();
+        if opacity != self.last.replace(opacity)
+            && let Some(callback) = self.watch.borrow().as_ref()
+        {
+            callback(property_name::BACKGROUND_OPACITY);
+        }
     }
 }
