@@ -45,16 +45,16 @@ pub struct SmearorTranslucencyImpl {
 
     /// Background layer alpha: `1.0` opaque, `0.0` hidden. The setter
     /// clamps, so the pspec stays unbounded.
-    #[property(get, set = Self::set_opacity, default = 1.0, name = "background-opacity")]
+    #[property(get, set = Self::set_opacity, explicit_notify, default = 1.0, name = "background-opacity")]
     pub opacity: Cell<f64>,
 
     /// Optional tint replacing the theme background; an alpha below `1.0`
     /// lets the desktop show through tinted.
-    #[property(get, set = Self::set_background_color, nullable)]
+    #[property(get, set = Self::set_background_color, explicit_notify, nullable)]
     pub background_color: RefCell<Option<RGBA>>,
 
     /// Whether pointer input falls through the window to whatever is below.
-    #[property(get, set = Self::set_click_through)]
+    #[property(get, set = Self::set_click_through, explicit_notify)]
     pub click_through: Cell<bool>,
 
     /// Whether the widget applies the click-through input region
@@ -76,12 +76,12 @@ pub struct SmearorTranslucencyImpl {
     /// Alpha applied to the background every descendant widget paints;
     /// `1.0` leaves child styling untouched. The setter clamps, so the
     /// pspec stays unbounded.
-    #[property(get, set = Self::set_child_background_opacity, default = 1.0)]
+    #[property(get, set = Self::set_child_background_opacity, explicit_notify, default = 1.0)]
     pub child_background_opacity: Cell<f64>,
 
     /// Optional color the descendants' backgrounds take instead of the
     /// theme's window color.
-    #[property(get, set = Self::set_child_background_color, nullable)]
+    #[property(get, set = Self::set_child_background_color, explicit_notify, nullable)]
     pub child_background_color: RefCell<Option<RGBA>>,
 
     /// Whether the `set_*_with_animation` setters animate transitions.
@@ -386,13 +386,20 @@ impl SmearorTranslucencyImpl {
     }
 
     fn set_opacity(&self, opacity: f64) {
-        self.opacity.set(opacity.clamp(0.0, 1.0));
+        let opacity = opacity.clamp(0.0, 1.0);
+        if self.opacity.replace(opacity) == opacity {
+            return;
+        }
         self.sync_background();
         self.obj().queue_draw();
         self.obj().imp().sync_see_through();
+        self.obj().notify_background_opacity();
     }
 
     fn set_background_color(&self, color: Option<RGBA>) {
+        if *self.background_color.borrow() == color {
+            return;
+        }
         // Rest weight: a set tint composites alone, `None` shows the
         // theme - the crossfade drives the weight between the two.
         self.theme_weight.set(if color.is_some() { 0.0 } else { 1.0 });
@@ -400,22 +407,34 @@ impl SmearorTranslucencyImpl {
         self.sync_background();
         self.obj().queue_draw();
         self.obj().imp().sync_see_through();
+        self.obj().notify_background_color();
     }
 
     fn set_click_through(&self, click_through: bool) {
-        self.click_through.set(click_through);
+        if self.click_through.replace(click_through) == click_through {
+            return;
+        }
         self.apply_input_region();
         self.obj().imp().sync_see_through();
+        self.obj().notify_click_through();
     }
 
     fn set_child_background_opacity(&self, opacity: f64) {
-        self.child_background_opacity.set(opacity.clamp(0.0, 1.0));
+        let opacity = opacity.clamp(0.0, 1.0);
+        if self.child_background_opacity.replace(opacity) == opacity {
+            return;
+        }
         self.obj().imp().sync_see_through();
+        self.obj().notify_child_background_opacity();
     }
 
     fn set_child_background_color(&self, color: Option<RGBA>) {
+        if *self.child_background_color.borrow() == color {
+            return;
+        }
         self.child_background_color.replace(color);
         self.obj().imp().sync_see_through();
+        self.obj().notify_child_background_color();
     }
 
     fn set_animations_enabled(&self, enabled: bool) {
