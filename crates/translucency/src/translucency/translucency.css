@@ -3,7 +3,7 @@ window.smearor-transparent {
     box-shadow: none;
 }
 
-window.smearor-transparent headerbar,
+window.smearor-transparent headerbar:not(.floating-card-header),
 window.smearor-transparent toolbarview,
 window.smearor-transparent .navigation-view {
     background-color: transparent;
