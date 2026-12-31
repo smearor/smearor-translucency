@@ -53,6 +53,12 @@
     <method name="GetAnimationEasing">
       <arg name="value" type="s" direction="out"/>
     </method>
+    <method name="SetHidden">
+      <arg name="value" type="b" direction="in"/>
+    </method>
+    <method name="GetHidden">
+      <arg name="value" type="b" direction="out"/>
+    </method>
     <method name="GetSupportedProperties">
       <arg name="value" type="as" direction="out"/>
     </method>
@@ -81,6 +87,9 @@
       <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="true"/>
     </property>
     <property name="AnimationEasing" type="s" access="readwrite">
+      <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="true"/>
+    </property>
+    <property name="Hidden" type="b" access="readwrite">
       <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="true"/>
     </property>
     <property name="SupportedProperties" type="as" access="read">

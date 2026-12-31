@@ -99,6 +99,19 @@ pub struct SmearorTranslucencyImpl {
     #[property(get, set = Self::set_animation_easing, explicit_notify, builder(AnimationEasing::EaseInOut))]
     pub animation_easing: Cell<AnimationEasing>,
 
+    /// Whether the surface stays unmapped while the process runs. The
+    /// built-in apply drives `visible` on the toplevel window; an
+    /// installed [`SurfaceBackend`] may own the apply (e.g. a daemon
+    /// funnel that unmaps through board state).
+    #[property(get, set = Self::set_hidden, explicit_notify)]
+    pub hidden: Cell<bool>,
+
+    /// Whether the `hidden` state was actually applied (by the widget
+    /// or the backend) - gates the show side of [`Self::apply_hidden`]
+    /// so an implicit re-apply with `hidden = false` never presents an
+    /// un-presented window.
+    hidden_applied: Cell<bool>,
+
     /// The theme backdrop's weight in the background composite: `1.0`
     /// renders the theme alone (the `background-color = None` rest
     /// state), `0.0` the tint alone. The crossfade between a tint and
@@ -132,6 +145,8 @@ impl Default for SmearorTranslucencyImpl {
             animations_enabled: Cell::new(false),
             animation_speed_ms: Cell::new(0),
             animation_easing: Cell::new(AnimationEasing::default()),
+            hidden: Cell::new(false),
+            hidden_applied: Cell::new(false),
             theme_weight: Cell::new(1.0),
             background: Box::new(Orientation::Vertical, 0),
             input_region_managed: Cell::new(true),
@@ -174,6 +189,7 @@ impl ObjectImpl for SmearorTranslucencyImpl {
         });
         obj.connect_realize(|widget| {
             widget.imp().apply_input_region();
+            widget.imp().apply_hidden();
             widget.imp().sync_see_through();
         });
     }
@@ -353,7 +369,31 @@ impl SmearorTranslucencyImpl {
     pub fn set_backend(&self, backend: Option<Rc<dyn SurfaceBackend>>) {
         self.backend.replace(backend);
         self.apply_input_region();
+        self.apply_hidden();
         self.sync_child_background();
+    }
+
+    /// Applies `hidden` to the toplevel: a backend may own the apply
+    /// (`true` return - e.g. a daemon funnel that unmaps through board
+    /// state); the built-in hides the window outright but only *shows*
+    /// when the widget itself hid it before - an implicit run
+    /// (`set_backend`, realize) with `hidden = false` must not present
+    /// a window the app has not presented yet.
+    fn apply_hidden(&self) {
+        let hidden = self.hidden.get();
+        if self.backend.borrow().as_ref().is_some_and(|backend| backend.apply_hidden(hidden)) {
+            self.hidden_applied.set(hidden);
+            return;
+        }
+        let Some(window) = self.obj().root().and_then(|root| root.downcast::<gtk4::Window>().ok()) else {
+            return;
+        };
+        if hidden {
+            window.set_visible(false);
+            self.hidden_applied.set(true);
+        } else if self.hidden_applied.replace(false) {
+            window.set_visible(true);
+        }
     }
 
     /// A set `background-color` replaces the theme backdrop: it rests at
@@ -453,6 +493,14 @@ impl SmearorTranslucencyImpl {
         if self.animation_easing.replace(easing) != easing {
             self.obj().notify_animation_easing();
         }
+    }
+
+    fn set_hidden(&self, hidden: bool) {
+        if self.hidden.replace(hidden) == hidden {
+            return;
+        }
+        self.apply_hidden();
+        self.obj().notify_hidden();
     }
 }
 

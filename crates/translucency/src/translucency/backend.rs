@@ -83,6 +83,14 @@ impl SurfaceBackend for SmearorTranslucency {
         self.set_animation_easing(easing);
     }
 
+    fn hidden(&self) -> bool {
+        self.hidden()
+    }
+
+    fn set_hidden(&self, hidden: bool) {
+        self.set_hidden(hidden);
+    }
+
     fn capabilities(&self) -> SurfaceCapabilities {
         SurfaceCapabilities::ALL
     }

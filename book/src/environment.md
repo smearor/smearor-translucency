@@ -20,6 +20,7 @@ below the `IO_SMEAROR_SURFACE` prefix
 | `IO_SMEAROR_SURFACE_ANIMATIONS`               | `true`/`1`/`on`, `false`/`0`/`off`                            | `true`                      |
 | `IO_SMEAROR_SURFACE_ANIMATION_SPEED_MS`       | `u64` milliseconds                                            | `600`                       |
 | `IO_SMEAROR_SURFACE_ANIMATION_EASING`         | `linear`/`ease-in`/`ease-in-out`/`ease-out`/`ease-out-cubic`/`ease-out-sine` | `ease-out-cubic` |
+| `IO_SMEAROR_SURFACE_HIDDEN`                   | `true`/`1`/`on`, `false`/`0`/`off`                            | `true`                      |
 
 All spellings are case-insensitive. The read-only `ClickThroughRegion`
 and `SupportedProperties` have no variable - they describe the live

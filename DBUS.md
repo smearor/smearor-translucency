@@ -35,6 +35,8 @@ Implemented by the host application.
 | `GetAnimationSpeedMs`        | `() → (t value)`   | Current transition duration.                                                                                 |
 | `SetAnimationEasing`         | `(s value) → ()`   | `"linear"`, `"ease-in"`, `"ease-in-out"`, `"ease-out"`, `"ease-out-cubic"` or `"ease-out-sine"`.               |
 | `GetAnimationEasing`         | `() → (s value)`   | Current easing curve.                                                                                        |
+| `SetHidden`                  | `(b value) → ()`   | If `true`, the surface stays unmapped while the process runs - the D-Bus objects keep serving.               |
+| `GetHidden`                  | `() → (b value)`   | Whether the surface is hidden.                                                                               |
 
 Every `Set<Name>`/`Get<Name>` pair mirrors
 `org.freedesktop.DBus.Properties.Set`/`Get` on the equally-named
@@ -60,6 +62,7 @@ strings.
 | `Animations`              | `b`  | readwrite | Animate property transitions.                                          |
 | `AnimationSpeedMs`        | `t`  | readwrite | Transition duration in milliseconds.                                   |
 | `AnimationEasing`         | `s`  | readwrite | `"linear"`, `"ease-in"`, `"ease-in-out"`, `"ease-out"`, `"ease-out-cubic"` or `"ease-out-sine"`. |
+| `Hidden`                  | `b`  | readwrite | Whether the surface stays unmapped (daemon-side state keeps serving). |
 
 ## Signals
 

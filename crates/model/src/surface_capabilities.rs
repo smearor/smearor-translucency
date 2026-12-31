@@ -4,7 +4,7 @@ use serde::Serialize;
 use smearor_commons_contract::ContractCapabilities;
 use smearor_commons_contract::DBusPropertyName;
 
-/// Bitflags over the nine `io.smearor.Surface1` properties - which of
+/// Bitflags over the `io.smearor.Surface1` properties - which of
 /// them a `SurfaceBackend` honors.
 ///
 /// `SurfaceCapabilities::ALL` is the `SmearorTranslucency` path. The
@@ -40,9 +40,11 @@ impl SurfaceCapabilities {
     pub const ANIMATION_SPEED_MS: Self = Self(1 << 7);
     /// `AnimationEasing` (s) - transition curve.
     pub const ANIMATION_EASING: Self = Self(1 << 8);
+    /// `Hidden` (b) - the surface stays unmapped.
+    pub const HIDDEN: Self = Self(1 << 9);
 
     /// Every contract property - the `SmearorTranslucency` default.
-    pub const ALL: Self = Self((1 << 9) - 1);
+    pub const ALL: Self = Self((1 << 10) - 1);
 
     /// The union of `self` and `other`.
     pub const fn union(self, other: Self) -> Self {
@@ -63,6 +65,7 @@ impl ContractCapabilities for SurfaceCapabilities {
         (Self::ANIMATIONS, property::ANIMATIONS),
         (Self::ANIMATION_SPEED_MS, property::ANIMATION_SPEED_MS),
         (Self::ANIMATION_EASING, property::ANIMATION_EASING),
+        (Self::HIDDEN, property::HIDDEN),
     ];
 
     fn from_bits(bits: u64) -> Self {
@@ -105,6 +108,7 @@ mod tests {
                 crate::property::ANIMATIONS,
                 crate::property::ANIMATION_SPEED_MS,
                 crate::property::ANIMATION_EASING,
+                crate::property::HIDDEN,
                 crate::property::SUPPORTED_PROPERTIES,
             ]
         );

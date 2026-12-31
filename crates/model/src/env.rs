@@ -29,3 +29,7 @@ pub const IO_SMEAROR_SURFACE_ANIMATION_SPEED_MS: &str = "IO_SMEAROR_SURFACE_ANIM
 
 /// `AnimationEasing` (s) - [`crate::AnimationEasing`]'s `Display` form.
 pub const IO_SMEAROR_SURFACE_ANIMATION_EASING: &str = "IO_SMEAROR_SURFACE_ANIMATION_EASING";
+
+/// `Hidden` (b) - `true`/`false`, case-insensitive; `true` starts the
+/// surface unmapped.
+pub const IO_SMEAROR_SURFACE_HIDDEN: &str = "IO_SMEAROR_SURFACE_HIDDEN";

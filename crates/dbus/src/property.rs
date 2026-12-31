@@ -51,6 +51,9 @@ pub(crate) enum SurfaceProperty {
     /// `"ease-in-out"`, `"ease-out"`, `"ease-out-cubic"` or
     /// `"ease-out-sine"`.
     AnimationEasing,
+    /// `Hidden` (b, readwrite) - the surface stays unmapped while the
+    /// process runs; daemon-side state keeps serving.
+    Hidden,
     /// `SupportedProperties` (as, read) - the property names the
     /// backend declares.
     SupportedProperties,
@@ -71,6 +74,7 @@ impl SurfaceProperty {
         Self::Animations,
         Self::AnimationSpeedMs,
         Self::AnimationEasing,
+        Self::Hidden,
         Self::ClickThroughRegion,
         Self::SupportedProperties,
     ];
@@ -87,6 +91,7 @@ impl SurfaceProperty {
             Self::Animations => property::ANIMATIONS,
             Self::AnimationSpeedMs => property::ANIMATION_SPEED_MS,
             Self::AnimationEasing => property::ANIMATION_EASING,
+            Self::Hidden => property::HIDDEN,
             Self::SupportedProperties => property::SUPPORTED_PROPERTIES,
         }
     }
@@ -105,6 +110,7 @@ impl SurfaceProperty {
             Self::Animations => property_name::ANIMATIONS_ENABLED,
             Self::AnimationSpeedMs => property_name::ANIMATION_SPEED_MS,
             Self::AnimationEasing => property_name::ANIMATION_EASING,
+            Self::Hidden => property_name::HIDDEN,
             Self::SupportedProperties => property_name::SUPPORTED_PROPERTIES,
         }
     }
@@ -123,6 +129,7 @@ impl SurfaceProperty {
             Self::Animations => env::IO_SMEAROR_SURFACE_ANIMATIONS,
             Self::AnimationSpeedMs => env::IO_SMEAROR_SURFACE_ANIMATION_SPEED_MS,
             Self::AnimationEasing => env::IO_SMEAROR_SURFACE_ANIMATION_EASING,
+            Self::Hidden => env::IO_SMEAROR_SURFACE_HIDDEN,
             // Read-only live state is reported, not injected.
             Self::ClickThroughRegion | Self::SupportedProperties => return None,
         })
@@ -151,7 +158,7 @@ impl SurfaceProperty {
                 parse_wire_color(raw)?;
                 raw.to_variant()
             }
-            Self::ClickThrough | Self::Animations => parse_env_bool(raw)?.to_variant(),
+            Self::ClickThrough | Self::Animations | Self::Hidden => parse_env_bool(raw)?.to_variant(),
             // Guarded by `is_writable` above - read-only properties
             // have no environment override.
             Self::ClickThroughRegion | Self::SupportedProperties => None?,
@@ -179,6 +186,7 @@ impl SurfaceProperty {
             Self::Animations => backend.animations().to_variant(),
             Self::AnimationSpeedMs => backend.animation_speed_ms().as_u64().to_variant(),
             Self::AnimationEasing => backend.animation_easing().to_string().to_variant(),
+            Self::Hidden => backend.hidden().to_variant(),
             Self::SupportedProperties => backend
                 .capabilities()
                 .supported_properties()
@@ -240,6 +248,10 @@ impl SurfaceProperty {
                     return false;
                 };
                 backend.set_animation_easing(easing);
+                true
+            }),
+            Self::Hidden => value.get::<bool>().is_some_and(|v| {
+                backend.set_hidden(v);
                 true
             }),
         }

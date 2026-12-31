@@ -102,6 +102,15 @@ pub trait SurfaceBackend: Debug {
     /// Writes `AnimationEasing` - no-op when unsupported.
     fn set_animation_easing(&self, _easing: AnimationEasing) {}
 
+    /// `Hidden` (b) - the surface stays unmapped while the process
+    /// runs; engine state and D-Bus objects keep serving.
+    fn hidden(&self) -> bool {
+        false
+    }
+
+    /// Writes `Hidden` - no-op when unsupported.
+    fn set_hidden(&self, _hidden: bool) {}
+
     /// `ChildBackground{Color,Opacity}` apply target - default paints
     /// the widget's child-provider rule; a board backend styles card
     /// chrome instead. `false` lets the widget's built-in apply run.
@@ -116,6 +125,14 @@ pub trait SurfaceBackend: Debug {
     /// `input-region-managed` is `false`.
     fn apply_input_region(&self, click_through: bool) -> bool {
         let _ = click_through;
+        false
+    }
+
+    /// `Hidden` application - default unmaps/maps the toplevel window;
+    /// a daemon backend returns `true` and routes the pick through its
+    /// own state funnel instead (the funnel unmaps the surface).
+    fn apply_hidden(&self, hidden: bool) -> bool {
+        let _ = hidden;
         false
     }
 

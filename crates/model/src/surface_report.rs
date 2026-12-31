@@ -40,7 +40,8 @@ impl SurfaceReport {
             | SurfaceProperty::ChildBackgroundColor(_)
             | SurfaceProperty::Animations(_)
             | SurfaceProperty::AnimationSpeedMs(_)
-            | SurfaceProperty::AnimationEasing(_) => {}
+            | SurfaceProperty::AnimationEasing(_)
+            | SurfaceProperty::Hidden(_) => {}
         }
     }
 }

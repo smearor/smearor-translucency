@@ -52,6 +52,9 @@ pub enum SurfaceProperty {
     AnimationSpeedMs(Milliseconds),
     /// `AnimationEasing` (s) - the transition timing curve.
     AnimationEasing(AnimationEasing),
+    /// `Hidden` (b) - the surface stays unmapped while the process
+    /// runs; daemon-side state and D-Bus objects keep serving.
+    Hidden(bool),
     /// `SupportedProperties` (as) - the property names the backend
     /// declares. Read-only meta-information.
     SupportedProperties(SupportedProperties),
@@ -73,6 +76,7 @@ impl DBusProperty for SurfaceProperty {
             Self::Animations(_) => property::ANIMATIONS,
             Self::AnimationSpeedMs(_) => property::ANIMATION_SPEED_MS,
             Self::AnimationEasing(_) => property::ANIMATION_EASING,
+            Self::Hidden(_) => property::HIDDEN,
         }
     }
 
@@ -111,6 +115,7 @@ impl DBusProperty for SurfaceProperty {
             property::ANIMATION_EASING => AnimationEasing::from_str(value)
                 .map(Self::AnimationEasing)
                 .map_err(|_| invalid(property::ANIMATION_EASING)),
+            property::HIDDEN => parse_flag(value).map(Self::Hidden).ok_or_else(|| invalid(property::HIDDEN)),
             property::SUPPORTED_PROPERTIES => Ok(Self::SupportedProperties(value.parse().unwrap_or_default())),
             _ => Err(InvalidSurfaceProperty::UnknownName(property_name.as_str().to_string())),
         }
@@ -127,7 +132,7 @@ impl Display for SurfaceProperty {
                 Some(color) => color.fmt(f),
                 None => Ok(()),
             },
-            Self::ClickThrough(flag) | Self::Animations(flag) => flag.fmt(f),
+            Self::ClickThrough(flag) | Self::Animations(flag) | Self::Hidden(flag) => flag.fmt(f),
             Self::ClickThroughRegion(region) => region.fmt(f),
             Self::AnimationSpeedMs(milliseconds) => milliseconds.fmt(f),
             Self::AnimationEasing(easing) => easing.fmt(f),
@@ -155,6 +160,7 @@ impl DBusVariantProperty for SurfaceProperty {
             property::ANIMATIONS => Self::Animations(value.flag()?),
             property::ANIMATION_SPEED_MS => Self::AnimationSpeedMs(Milliseconds::try_from(value).ok()?),
             property::ANIMATION_EASING => Self::AnimationEasing(value.parsed()?),
+            property::HIDDEN => Self::Hidden(value.flag()?),
             property::SUPPORTED_PROPERTIES => Self::SupportedProperties(SupportedProperties::try_from(value).ok()?),
             _ => return None,
         })
@@ -221,6 +227,7 @@ mod tests {
             SurfaceProperty::Animations(false),
             SurfaceProperty::AnimationSpeedMs(Milliseconds::new(250)),
             SurfaceProperty::AnimationEasing(AnimationEasing::EaseOut),
+            SurfaceProperty::Hidden(true),
         ] {
             let parsed = SurfaceProperty::from_wire(&property.dbus_name(), &property.to_string()).expect("parses");
             assert_eq!(parsed, property);

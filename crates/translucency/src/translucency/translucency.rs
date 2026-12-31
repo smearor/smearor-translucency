@@ -135,6 +135,13 @@ impl SmearorTranslucency {
         self
     }
 
+    /// Builder-style method to configure the surface's hidden state.
+    /// Defaults to `false` (the window maps when the app presents it).
+    pub fn with_hidden(self, hidden: bool) -> Self {
+        self.set_hidden(hidden);
+        self
+    }
+
     /// Drives `span` on the frame clock applying each eased value, or
     /// lands on `span.to` immediately when animations are disabled or
     /// the configured duration is `0`.
@@ -330,6 +337,7 @@ mod tests {
         child_background_css_actually_paints();
         click_through_region_reports_and_dedups();
         unmanaged_input_region_delegates_to_the_backend();
+        hidden_delegates_to_the_backend();
     }
 
     /// `set_click_through_region` decomposes the cairo region into
@@ -383,6 +391,37 @@ mod tests {
         widget.set_backend(None);
         widget.set_click_through(true);
         assert_eq!(probe.calls.borrow().as_slice(), &[true, false]);
+    }
+
+    /// `apply_hidden` claims the toplevel `visible` toggle for the
+    /// installed backend; the `hidden` pspec still stores and notifies.
+    fn hidden_delegates_to_the_backend() {
+        #[derive(Debug, Default)]
+        struct Probe {
+            calls: RefCell<Vec<bool>>,
+        }
+        impl SurfaceBackend for Probe {
+            fn apply_hidden(&self, hidden: bool) -> bool {
+                self.calls.borrow_mut().push(hidden);
+                true
+            }
+        }
+        let widget = SmearorTranslucency::new();
+        let probe = Rc::new(Probe::default());
+        widget.set_backend(Some(probe.clone()));
+
+        // `set_backend` re-runs the apply so the backend can claim it.
+        assert_eq!(probe.calls.borrow().as_slice(), &[false]);
+        widget.set_hidden(true);
+        assert!(widget.hidden());
+        assert_eq!(probe.calls.borrow().as_slice(), &[false, true]);
+
+        // Handing the apply back does not present an un-shown window:
+        // with no root and nothing applied by the widget itself the
+        // built-in show path stays quiet.
+        widget.set_backend(None);
+        widget.set_hidden(false);
+        assert_eq!(probe.calls.borrow().as_slice(), &[false, true]);
     }
 
     fn opacity_scales_the_background_layer_not_the_child() {

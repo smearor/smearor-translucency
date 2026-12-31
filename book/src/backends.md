@@ -37,7 +37,7 @@ pub trait SurfaceBackend: Debug {
     fn set_background_opacity(&self, _opacity: Alpha) {}
     // … background_color, click_through,
     //   child_background_opacity, child_background_color,
-    //   animations, animation_speed_ms, animation_easing …
+    //   animations, animation_speed_ms, animation_easing, hidden …
 
     // read-only live state - no setter:
     fn click_through_region(&self) -> SurfaceRegion { SurfaceRegion::default() }
@@ -58,6 +58,11 @@ applies whose shape differs across applications:
   `false` keeps the widget's built-in empty/full region. The backend reports
   the effective region back through `set_click_through_region`, keeping
   `click-through-region` (and `surface_region`) a live mirror.
+- **`apply_hidden(hidden)`** - how `Hidden` unmaps the surface. `false`
+  keeps the widget's built-in `visible` toggle on the toplevel window; a
+  daemon backend returns `true` and routes the pick through its own state
+  funnel (e.g. a `SetVisibility` board command) so the daemon-side state
+  stays the single truth.
 
 The surface backdrop rendering stays widget-owned - it *is* the contract's
 meaning; only the app-specific applies are delegated.

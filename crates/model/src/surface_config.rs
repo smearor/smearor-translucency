@@ -43,6 +43,9 @@ pub struct SurfaceConfig {
 
     /// `AnimationEasing` - easing curve for property animations.
     pub animation_easing: Option<AnimationEasing>,
+
+    /// `Hidden` - the surface starts unmapped while the process runs.
+    pub hidden: Option<bool>,
 }
 
 impl SurfaceConfig {
@@ -76,6 +79,9 @@ impl SurfaceConfig {
         if let Some(easing) = self.animation_easing {
             pairs.push((env::IO_SMEAROR_SURFACE_ANIMATION_EASING, easing.to_string()));
         }
+        if let Some(hidden) = self.hidden {
+            pairs.push((env::IO_SMEAROR_SURFACE_HIDDEN, hidden.to_string()));
+        }
         pairs
     }
 
@@ -91,6 +97,7 @@ impl SurfaceConfig {
             SurfaceProperty::Animations(animations) => self.animations = Some(animations),
             SurfaceProperty::AnimationSpeedMs(speed) => self.animation_speed_ms = Some(speed),
             SurfaceProperty::AnimationEasing(easing) => self.animation_easing = Some(easing),
+            SurfaceProperty::Hidden(hidden) => self.hidden = Some(hidden),
             SurfaceProperty::ClickThroughRegion(_) | SurfaceProperty::SupportedProperties(_) => {}
         }
     }
@@ -118,6 +125,7 @@ mod tests {
             animations: Some(false),
             animation_speed_ms: Some(Milliseconds::new(300)),
             animation_easing: Some(AnimationEasing::EaseOutCubic),
+            hidden: Some(true),
         };
         assert_eq!(
             config.env_pairs(),
@@ -130,6 +138,7 @@ mod tests {
                 ("IO_SMEAROR_SURFACE_ANIMATIONS", "false".to_string()),
                 ("IO_SMEAROR_SURFACE_ANIMATION_SPEED_MS", "300".to_string()),
                 ("IO_SMEAROR_SURFACE_ANIMATION_EASING", "ease-out-cubic".to_string()),
+                ("IO_SMEAROR_SURFACE_HIDDEN", "true".to_string()),
             ]
         );
     }

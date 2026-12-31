@@ -59,8 +59,8 @@ after a **200 ms settle window**, so a burst of writes collapses into
 one signal.
 
 <figure class="diagram">
-  <img src="img/surface-contract.svg" alt="The ten contract properties in three groups: eight writable desired-state properties, ClickThroughRegion as read-only live state and SupportedProperties as read-only meta-information">
-  <figcaption>eight writable picks, one live-state mirror, one capability listing</figcaption>
+  <img src="img/surface-contract.svg" alt="The eleven contract properties in three groups: nine writable desired-state properties, ClickThroughRegion as read-only live state and SupportedProperties as read-only meta-information">
+  <figcaption>nine writable picks, one live-state mirror, one capability listing</figcaption>
 </figure>
 
 ## Properties
@@ -76,6 +76,7 @@ one signal.
 | `Animations`              | `b`       | readwrite | `IO_SMEAROR_SURFACE_ANIMATIONS`                | Master switch for the animated writes                        |
 | `AnimationSpeedMs`        | `t`       | readwrite | `IO_SMEAROR_SURFACE_ANIMATION_SPEED_MS`        | Duration in milliseconds                                     |
 | `AnimationEasing`         | `s`       | readwrite | `IO_SMEAROR_SURFACE_ANIMATION_EASING`          | `linear`/`ease-in`/`ease-in-out`/`ease-out`/`ease-out-cubic`/`ease-out-sine` |
+| `Hidden`                  | `b`       | readwrite | `IO_SMEAROR_SURFACE_HIDDEN`                    | Surface stays unmapped; daemon state keeps serving           |
 | `SupportedProperties`     | `as`      | read      | -                                              | The property names the serving backend declares              |
 
 ## Methods
@@ -93,6 +94,7 @@ SetChildBackgroundColor(s)    GetChildBackgroundColor() -> (s)
 SetAnimations(b)              GetAnimations() -> (b)
 SetAnimationSpeedMs(t)        GetAnimationSpeedMs() -> (t)
 SetAnimationEasing(s)         GetAnimationEasing() -> (s)
+SetHidden(b)                  GetHidden() -> (b)
                               GetSupportedProperties() -> (as)
 ```
 

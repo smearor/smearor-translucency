@@ -37,6 +37,9 @@ pub const ANIMATION_SPEED_MS: DBusPropertyName<'static> = DBusPropertyName::new(
 /// `AnimationEasing` (s) - [`crate::AnimationEasing`]'s `Display` form.
 pub const ANIMATION_EASING: DBusPropertyName<'static> = DBusPropertyName::new("AnimationEasing");
 
+/// `Hidden` (b) - the surface stays unmapped while the process runs.
+pub const HIDDEN: DBusPropertyName<'static> = DBusPropertyName::new("Hidden");
+
 /// `SupportedProperties` (as, read) - the property names the backend
 /// declares. Read-only meta-information: no `IO_SMEAROR_SURFACE_*`
 /// variable exists.

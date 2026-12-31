@@ -20,6 +20,7 @@ use tracing::warn;
 /// | `IO_SMEAROR_SURFACE_ANIMATIONS`                 | `true`/`false`, `1`/`0`, `on`/`off` |
 /// | `IO_SMEAROR_SURFACE_ANIMATION_SPEED_MS`         | `u64` milliseconds                  |
 /// | `IO_SMEAROR_SURFACE_ANIMATION_EASING`           | `linear`/`ease-in`/`ease-in-out`/`ease-out`/`ease-out-cubic`/`ease-out-sine` |
+/// | `IO_SMEAROR_SURFACE_HIDDEN`                     | `true`/`false`, `1`/`0`, `on`/`off` - `true` starts unmapped |
 ///
 /// The animatable properties are applied before `Animations`
 /// (declaration order), so spawn-time values always land immediately

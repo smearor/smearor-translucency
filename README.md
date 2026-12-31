@@ -58,7 +58,7 @@ backdrop itself:
       window sits below.
 
 5. **D-Bus Remote Control (`smearor-translucency-dbus`)**:
-    - `io.smearor.Surface1` on `/io/smearor/Surface`: eight readwrite properties plus explicit `Set*`/`Get*` methods, routing
+    - `io.smearor.Surface1` on `/io/smearor/Surface`: readwrite properties plus explicit `Set*`/`Get*` methods, routing
       writes through the animated setters.
     - Every property change accumulates into a debounced `PropertiesChanged` signal - subscribers see the settled value once a
       fade ends.

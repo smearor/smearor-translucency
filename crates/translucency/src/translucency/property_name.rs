@@ -46,6 +46,11 @@ pub const ANIMATION_SPEED_MS: PspecName<'static> = PspecName::new("animation-spe
 /// by animated transitions.
 pub const ANIMATION_EASING: PspecName<'static> = PspecName::new("animation-easing");
 
+/// `hidden` (b) - the surface stays unmapped; the default apply drives
+/// `visible` on the toplevel window, a backend may own it via
+/// [`SurfaceBackend::apply_hidden`].
+pub const HIDDEN: PspecName<'static> = PspecName::new("hidden");
+
 /// `supported-properties` - the canonical notify name the
 /// `io.smearor.Surface1` contract maps `SupportedProperties` onto.
 /// There is no real pspec (the declaration is static per backend), so
