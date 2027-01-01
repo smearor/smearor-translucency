@@ -53,6 +53,15 @@ impl SurfaceService {
     /// lifetime; the forwarding reads through a weak handle, so
     /// nothing else has to keep it alive.
     pub fn register_backend(connection: &DBusConnection, backend: Rc<dyn SurfaceBackend>) -> Option<Self> {
+        Self::register_backend_at(connection, OBJECT_PATH, backend)
+    }
+
+    /// Like [`Self::register_backend`], but the object hangs at
+    /// `object_path` instead of [`OBJECT_PATH`] - the instance
+    /// variant. `PropertiesChanged` and contract signals emit from
+    /// `object_path`, so watchers on `/io/smearor/Surface/<id>` only
+    /// see emissions coming from exactly that path.
+    pub fn register_backend_at(connection: &DBusConnection, object_path: &str, backend: Rc<dyn SurfaceBackend>) -> Option<Self> {
         let interface = match DBusNodeInfo::for_xml(&backend.capabilities().interface_xml(INTERFACE_XML))
             .ok()
             .and_then(|node| node.lookup_interface(INTERFACE_NAME))
@@ -68,7 +77,7 @@ impl SurfaceService {
         let get_backend = backend.clone();
         let set_backend = backend.clone();
         let registration_id = connection
-            .register_object(OBJECT_PATH, &interface)
+            .register_object(object_path, &interface)
             .method_call(
                 move |_connection, _sender, _path, _interface, method, parameters, invocation| match SurfaceMethod::from_str(method) {
                     Ok(method) => method.dispatch(&*method_backend, &parameters, invocation),
@@ -89,8 +98,8 @@ impl SurfaceService {
 
         match registration_id {
             Ok(registration_id) => {
-                info!(%OBJECT_PATH, %INTERFACE_NAME, "surface service: D-Bus interface registered");
-                let mut forwarding = SignalForwarding::new(connection, BackendSource::new(&backend));
+                info!(%object_path, %INTERFACE_NAME, "surface service: D-Bus interface registered");
+                let mut forwarding = SignalForwarding::new_at(connection, BackendSource::new(&backend), object_path);
                 forwarding.watch_fn(|notify| backend.watch(notify), |_| true);
                 Some(Self {
                     connection: connection.clone(),
